@@ -289,8 +289,8 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
       onProgress(games.length, games.length, `Fetching ITAD price overviews for ${itadIdsToFetch.length} games...`);
     }
 
-    // 3. Chunk in batches of 150 items for games/overview/v2
-    const chunkSize = 150;
+    // 3. Chunk in batches of 200 items (official ITAD games/overview/v2 limit)
+    const chunkSize = 200;
     let failedChunks = 0;
     let totalChunks = 0;
     for (let i = 0; i < itadIdsToFetch.length; i += chunkSize) {
@@ -334,7 +334,7 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
       if (validIds.length === 0) return resultMap;
 
       const country = normalizeItadCountry(config.preferredCountry);
-      const url = `https://api.isthereanydeal.com/games/overview/v2?key=${config.itadApiKey}&country=${country}`;
+      const url = `https://api.isthereanydeal.com/games/overview/v2?key=${config.itadApiKey}&country=${country}&vouchers=true`;
       
       const response: any = await safeFetchJson(url, {
         method: 'POST',
