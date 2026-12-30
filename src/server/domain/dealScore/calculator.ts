@@ -405,7 +405,9 @@ export function calculateShoppingScore(input: ShoppingScoreInput): number {
     typicalSaleMedianEur,
     historicalLowEur,
     competingPriceEur,
-    confidenceScore
+    confidenceScore,
+    isFresh,
+    isAmbiguous
   } = input;
 
   if (dealScore <= 0 || currentPriceEur <= 0) return 0;
@@ -434,10 +436,12 @@ export function calculateShoppingScore(input: ShoppingScoreInput): number {
     recordLowBonus = 3.0;
   }
 
-  // 5. Data Confidence Factor
+  // 5. Data Confidence & Verification Factors
   const conf = confidenceScore ?? 50;
   const confFactor = 0.92 + 0.08 * (conf / 100);
+  const freshnessFactor = isFresh === false ? 0.85 : 1.0;
+  const identityFactor = isAmbiguous === true ? 0.90 : 1.0;
 
-  const raw = (dealScore * confFactor) + savingsBonus + marketEdgeBonus + recordLowBonus;
+  const raw = ((dealScore * confFactor) + savingsBonus + marketEdgeBonus + recordLowBonus) * freshnessFactor * identityFactor;
   return Math.round(Math.min(100, Math.max(0, raw)));
 }

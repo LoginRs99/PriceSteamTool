@@ -153,7 +153,7 @@ const DealsDashboardComponent: React.FC<DealsDashboardProps> = ({
             <div className="best-deals-title">
               <Trophy size={14} color="#f59e0b" />
               <span>Best Value Deals Right Now</span>
-              <span className="deal-score-pill">Ranked by Balanced Deal Score</span>
+              <span className="deal-score-pill">Ranked by Price Opportunity Score</span>
             </div>
           </div>
 

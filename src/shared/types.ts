@@ -578,6 +578,8 @@ export interface ShoppingScoreInput {
   historicalLowEur?: number | null;
   competingPriceEur?: number | null;
   confidenceScore?: number;
+  isFresh?: boolean;
+  isAmbiguous?: boolean;
   // Backward compatibility / optional fields (ignored in pure price ranking)
   isOfficial?: boolean;
   isOfficialStore?: boolean;

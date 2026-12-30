@@ -4,6 +4,9 @@ import type { PricingError } from '../../../shared/types.js';
 import { EPSILON_EUR } from '../../../shared/types.js';
 import { logWarn } from '../../utils/logger.js';
 import { healOrphanedPricingErrorEvents } from '../cleanData.js';
+import { FRESHNESS_WINDOW_MS } from '../../domain/constants.js';
+
+const FRESHNESS_WINDOW_HOURS = Math.round(FRESHNESS_WINDOW_MS / (60 * 60 * 1000));
 
 export const PRICING_ERROR_RETRIGGER_AFTER_DAYS = 30;
 
@@ -143,6 +146,10 @@ export const pricingErrorRepo = {
              WHERE o2.game_id = pe.game_id 
                AND o2.id != o.id 
                AND o2.is_valid = 1 
+               AND o2.is_likely_pricing_error = 0
+               AND o2.edition_key = o.edition_key
+               AND o2.activation_platform = o.activation_platform
+               AND (julianday('now') - julianday(COALESCE(o2.last_observed_at, o2.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS}
                AND o2.price_eur < o.price_eur - 0.01
            )
          ORDER BY pe.detected_at DESC`
@@ -198,7 +205,6 @@ export const pricingErrorRepo = {
       if (feedback === 'FALSE_POSITIVE' || feedback === 'DISMISSED') {
         // False positive: unflag the offer so it is restored to active valid status and eligible for best deal
         prepareStmt(`UPDATE offers SET is_likely_pricing_error = 0 WHERE id = ?`).run(errorRow.offer_id);
-      healOrphanedPricingErrorEvents(errorRow.offer_id);
         healOrphanedPricingErrorEvents(errorRow.offer_id);
       } else if (feedback === 'CONFIRMED_ERROR') {
         // Confirmed real glitch: ensure offer stays quarantined (is_likely_pricing_error = 1)

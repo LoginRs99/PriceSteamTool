@@ -1,6 +1,9 @@
 import { getDb, prepareStmt, BEST_DEAL_RECOMPUTE_ALL_SQL } from './core.js';
 import { detectPriceEvent } from '../domain/pricingError/priceEvents.js';
+import { FRESHNESS_WINDOW_MS } from '../domain/constants.js';
 import { logInfo } from '../utils/logger.js';
+
+const FRESHNESS_WINDOW_HOURS = Math.round(FRESHNESS_WINDOW_MS / (60 * 60 * 1000));
 
 export interface CleanupResult {
   deletedOffers: number;
@@ -32,6 +35,9 @@ export function purgeCorruptedPricingErrors(): { resolvedPricingErrors: number; 
           OR EXISTS (
             SELECT 1 FROM offers p
             WHERE p.game_id = o.game_id AND p.id != o.id AND p.is_valid = 1 AND p.price_eur > 0
+              AND p.edition_key = o.edition_key
+              AND p.activation_platform = o.activation_platform
+              AND (julianday('now') - julianday(COALESCE(p.last_observed_at, p.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS}
               AND (abs(p.price_eur - o.price_eur) / o.price_eur <= 0.25 OR abs(p.price_eur - o.price_eur) <= 1.50)
           )
           OR (
@@ -79,10 +85,16 @@ export function purgeCorruptedPricingErrors(): { resolvedPricingErrors: number; 
           OR o.price_eur >= 0.55 * COALESCE((
             SELECT MIN(p.price_eur) FROM offers p
             WHERE p.game_id = o.game_id AND p.id != o.id AND p.is_valid = 1 AND p.price_eur > 0
+              AND p.edition_key = o.edition_key
+              AND p.activation_platform = o.activation_platform
+              AND (julianday('now') - julianday(COALESCE(p.last_observed_at, p.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS}
           ), o.price_eur)
           OR COALESCE((
             SELECT MIN(p.price_eur) FROM offers p
             WHERE p.game_id = o.game_id AND p.id != o.id AND p.is_valid = 1 AND p.price_eur > 0
+              AND p.edition_key = o.edition_key
+              AND p.activation_platform = o.activation_platform
+              AND (julianday('now') - julianday(COALESCE(p.last_observed_at, p.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS}
           ), o.price_eur) - o.price_eur < 2.00
         )
     `).all() as { id: string; offer_id: string }[];
@@ -101,6 +113,9 @@ export function purgeCorruptedPricingErrors(): { resolvedPricingErrors: number; 
           OR EXISTS (
             SELECT 1 FROM offers p
             WHERE p.game_id = o.game_id AND p.id != o.id AND p.is_valid = 1 AND p.price_eur > 0
+              AND p.edition_key = o.edition_key
+              AND p.activation_platform = o.activation_platform
+              AND (julianday('now') - julianday(COALESCE(p.last_observed_at, p.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS}
               AND (abs(p.price_eur - o.price_eur) / o.price_eur <= 0.25 OR abs(p.price_eur - o.price_eur) <= 0.50)
           )
         )

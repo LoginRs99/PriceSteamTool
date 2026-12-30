@@ -105,6 +105,7 @@ export function buildWishlistFilterClause(
   }
 
   if (options.freshDropsDays !== undefined && options.freshDropsDays > 0) {
+    whereClauses.push(`(bo.discount_percent > 0 OR (g.base_price_eur IS NOT NULL AND bo.price_eur < g.base_price_eur))`);
     whereClauses.push(`EXISTS (
       SELECT 1 FROM price_history ph 
       WHERE ph.game_id = g.id 
@@ -713,7 +714,7 @@ export const gameRepo = {
       WITH official_ranked AS (
         SELECT o.id, o.game_id, o.price_eur, o.discount_percent, o.deal_url, o.voucher_code,
                o.price_event, o.last_observed_at, o.product_type, o.region_type,
-               o.edition_key, o.activation_platform,
+               o.edition_key, o.activation_platform, o.identity_confidence,
                m.name as merchant_name, m.code as merchant_code, m.is_official as merchant_is_official,
                ROW_NUMBER() OVER (
                  PARTITION BY o.game_id
@@ -731,7 +732,7 @@ export const gameRepo = {
       keyshop_ranked AS (
         SELECT o.id, o.game_id, o.price_eur, o.discount_percent, o.deal_url, o.voucher_code,
                o.price_event, o.last_observed_at, o.product_type, o.region_type,
-               o.edition_key, o.activation_platform,
+               o.edition_key, o.activation_platform, o.identity_confidence,
                m.name as merchant_name, m.code as merchant_code, m.is_official as merchant_is_official,
                ROW_NUMBER() OVER (
                  PARTITION BY o.game_id
@@ -768,6 +769,12 @@ export const gameRepo = {
           WHEN off.id IS NOT NULL AND (key.id IS NULL OR off.price_eur <= key.price_eur) THEN off.activation_platform
           ELSE COALESCE(key.activation_platform, off.activation_platform)
         END as best_activation_platform,
+        CASE
+          WHEN '${merchantType}' = 'official' THEN off.identity_confidence
+          WHEN '${merchantType}' = 'keyshop' THEN key.identity_confidence
+          WHEN off.id IS NOT NULL AND (key.id IS NULL OR off.price_eur <= key.price_eur) THEN off.identity_confidence
+          ELSE COALESCE(key.identity_confidence, off.identity_confidence)
+        END as best_identity_confidence,
         CASE
           WHEN '${merchantType}' = 'official' THEN off.price_eur
           WHEN '${merchantType}' = 'keyshop' THEN key.price_eur
@@ -1500,6 +1507,11 @@ function mapGameRow(r: any): Game {
           : rawHistLow)
       : undefined;
 
+    const bestObsTs = r.best_last_observed_at || r.last_observed_at || '';
+    const bestIsFreshForScore = bestObsTs
+      ? (!isNaN(new Date(bestObsTs).getTime()) && (Date.now() - new Date(bestObsTs).getTime()) <= FRESHNESS_WINDOW_MS)
+      : true;
+
     shoppingScore = calculateShoppingScore({
       dealScore: bestDealScore,
       currentPriceEur: bestPrice,
@@ -1507,7 +1519,9 @@ function mapGameRow(r: any): Game {
       typicalSaleMedianEur: r.typical_sale_median_eur !== null && r.typical_sale_median_eur !== undefined ? Number(r.typical_sale_median_eur) : undefined,
       historicalLowEur: relevantAtl,
       competingPriceEur: r.alternative_offer_price_eur !== null && r.alternative_offer_price_eur !== undefined ? Number(r.alternative_offer_price_eur) : undefined,
-      confidenceScore: bestConfidenceScore
+      confidenceScore: bestConfidenceScore,
+      isFresh: bestIsFreshForScore,
+      isAmbiguous: r.best_identity_confidence === 'AMBIGUOUS'
     });
   }
 
