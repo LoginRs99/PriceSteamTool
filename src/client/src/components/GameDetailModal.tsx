@@ -18,6 +18,7 @@ import { TargetPriceEditor } from './detail/TargetPriceEditor.js';
 import { PeriodLowsBar } from './detail/PeriodLowsBar.js';
 import { IntelMetricsGrid } from './detail/IntelMetricsGrid.js';
 import { OffersTable } from './detail/OffersTable.js';
+import { SourceMatchesPanel } from './detail/SourceMatchesPanel.js';
 import { PriceHistoryTable } from './detail/PriceHistoryTable.js';
 import { GameDetailSkeleton } from './skeletons/GameDetailSkeleton.js';
 import { getSteamReviewSentiment } from '../utils/steamMeta.js';
@@ -45,6 +46,7 @@ export const GameDetailModal: React.FC<GameDetailModalProps> = ({
   const {
     data,
     loading,
+    reloadGameDetails,
     copied,
     copiedVoucherId,
     targetPriceInput,
@@ -109,8 +111,21 @@ export const GameDetailModal: React.FC<GameDetailModalProps> = ({
     return <GameDetailSkeleton onClose={onClose} />;
   }
 
+  const handleToggleOfferValidity = async (offer: any, isValid: boolean) => {
+    try {
+      await api.setOfferValidity(offer.id, isValid);
+      await reloadGameDetails();
+    } catch (err) {
+      console.error('Failed to toggle offer validity:', err);
+    }
+  };
+
   const { game, offers, history, intelligence } = data;
   const bestOffer = offers.find(o => o.isBestDeal) || offers[0];
+  const officialOffers = offers.filter(o => o.isOfficial && o.isValid !== false);
+  const officialReferenceEur = officialOffers.length > 0
+    ? Math.min(...officialOffers.map(o => o.priceEur))
+    : undefined;
 
   return (
     <div className="modal-overlay flyout-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="game-detail-title">
@@ -445,6 +460,7 @@ export const GameDetailModal: React.FC<GameDetailModalProps> = ({
             <DecisionHero 
               game={game}
               bestOffer={bestOffer}
+              officialReferenceEur={officialReferenceEur}
               intelligence={intelligence}
               copiedVoucherId={copiedVoucherId}
               onCopyVoucher={handleCopyVoucher}
@@ -487,7 +503,14 @@ export const GameDetailModal: React.FC<GameDetailModalProps> = ({
               copiedVoucherId={copiedVoucherId}
               onCopyVoucher={handleCopyVoucher}
               onRecordPurchase={handleRecordPurchase}
+              onToggleOfferValidity={handleToggleOfferValidity}
               recordedOfferId={recordedOfferId}
+            />
+
+            <SourceMatchesPanel
+              gameId={game.id}
+              gameTitle={game.title}
+              onChanged={reloadGameDetails}
             />
 
           </div>

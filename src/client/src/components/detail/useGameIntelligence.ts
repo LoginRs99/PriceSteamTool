@@ -317,9 +317,28 @@ export function useGameIntelligence(
     }
   };
 
+  const reloadGameDetails = async () => {
+    try {
+      const [updatedDetails, updatedIntel] = await Promise.all([
+        api.getGameDetails(gameId),
+        api.getPriceIntelligence(gameId).catch(() => null)
+      ]);
+      if (mountedRef.current) {
+        setData({
+          ...updatedDetails,
+          intelligence: updatedIntel || undefined
+        });
+        onGameUpdated?.(gameId);
+      }
+    } catch (err) {
+      console.error('Failed to reload game details:', err);
+    }
+  };
+
   return {
     data,
     loading,
+    reloadGameDetails,
     copied,
     copiedVoucherId,
     targetPriceInput,

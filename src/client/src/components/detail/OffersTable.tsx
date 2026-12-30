@@ -6,7 +6,9 @@ import {
   AlertTriangle, 
   Copy, 
   Check,
-  Clock
+  Clock,
+  EyeOff,
+  RotateCcw
 } from 'lucide-react';
 import { useCurrency } from '../../context/CurrencyContext.js';
 
@@ -15,6 +17,7 @@ interface OffersTableProps {
   copiedVoucherId: string | null;
   onCopyVoucher: (offerId: string, voucherCode: string) => void;
   onRecordPurchase?: (offer: Offer) => void;
+  onToggleOfferValidity?: (offer: Offer, isValid: boolean) => void;
   recordedOfferId?: string | null;
 }
 
@@ -23,6 +26,7 @@ export const OffersTable: React.FC<OffersTableProps> = ({
   copiedVoucherId,
   onCopyVoucher,
   onRecordPurchase,
+  onToggleOfferValidity,
   recordedOfferId
 }) => {
   const { formatPrice } = useCurrency();
@@ -218,7 +222,7 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                         <span className="ticker-num">{formatPrice(offer.priceEur)}</span>
                         {!offer.isOfficial && (
                           <span 
-                            title="Base marketplace listing price. Final total at checkout may include payment processing fees or platform service fees."
+                            title="Keyshop listing price excludes checkout fees (payment processing, service fees, or VAT may apply at checkout)."
                             style={{ 
                               fontSize: 10, 
                               color: 'var(--dim-2)', 
@@ -226,7 +230,7 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                               cursor: 'help' 
                             }}
                           >
-                            +fees
+                            excl. checkout fees
                           </span>
                         )}
                         {offer.isFresh === false && (
@@ -355,6 +359,24 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                           >
                             <Check size={11} />
                             <span>{recordedOfferId === offer.id ? 'Bought!' : 'I Bought It'}</span>
+                          </button>
+                        )}
+                        {onToggleOfferValidity && (
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            style={{
+                              padding: '4px 7px',
+                              fontSize: 11,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4
+                            }}
+                            onClick={() => onToggleOfferValidity(offer, offer.isValid === false)}
+                            title={offer.isValid === false ? 'Restore this offer so it can be ranked again' : 'Hide this wrong or unbuyable offer and recompute best deal'}
+                          >
+                            {offer.isValid === false ? <RotateCcw size={11} /> : <EyeOff size={11} />}
+                            <span>{offer.isValid === false ? 'Restore' : 'Hide'}</span>
                           </button>
                         )}
                       </div>

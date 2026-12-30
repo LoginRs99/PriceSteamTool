@@ -16,6 +16,7 @@ import { useCurrency } from '../../context/CurrencyContext.js';
 interface DecisionHeroProps {
   game: Game;
   bestOffer?: Offer;
+  officialReferenceEur?: number;
   intelligence?: PriceIntelligenceResponse;
   copiedVoucherId?: string | null;
   onCopyVoucher?: (offerId: string, voucherCode: string) => void;
@@ -24,6 +25,7 @@ interface DecisionHeroProps {
 export const DecisionHero: React.FC<DecisionHeroProps> = ({
   game,
   bestOffer,
+  officialReferenceEur,
   intelligence,
   copiedVoucherId,
   onCopyVoucher
@@ -58,6 +60,24 @@ export const DecisionHero: React.FC<DecisionHeroProps> = ({
   };
   const verdict = game.bestVerdict || bestOffer?.verdict;
   const verdictConfig = verdict ? VERDICT_CONFIG[verdict] : undefined;
+
+  const refPrice = officialReferenceEur ?? game.basePriceEur;
+  const isUncorroboratedDeepKeyshop = Boolean(
+    bestOffer &&
+    !bestOffer.isOfficial &&
+    refPrice &&
+    refPrice > 0 &&
+    bestOffer.priceEur < refPrice * 0.5 &&
+    (bestOffer.sourceAgreementCount ?? 1) <= 1
+  );
+  const showVerifyWarning = Boolean(
+    bestOffer &&
+    !bestOffer.isOfficial &&
+    (bestOffer.identityConfidence === 'AMBIGUOUS' || isUncorroboratedDeepKeyshop)
+  );
+  const verifyReason = bestOffer?.identityConfidence === 'AMBIGUOUS'
+    ? 'Unverified edition or product match from a keyshop source — confirm Steam AppID, edition, and region before buying.'
+    : 'Keyshop price is >50% below the official/MSRP reference with only 1 source — confirm edition, region, and checkout fees before buying.';
 
   return (
     <div style={{
@@ -136,6 +156,31 @@ export const DecisionHero: React.FC<DecisionHeroProps> = ({
             </span>
           )}
         </div>
+
+        {showVerifyWarning && (
+          <div
+            role="alert"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'flex-start',
+              gap: 6,
+              background: 'rgba(245, 158, 11, 0.16)',
+              color: '#fbbf24',
+              border: '1px solid rgba(245, 158, 11, 0.45)',
+              borderRadius: 'var(--radius-sm, 4px)',
+              padding: '6px 10px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              marginTop: 4,
+              marginBottom: 8
+            }}
+          >
+            <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>
+              <strong>Verify Before Buying:</strong> {verifyReason}
+            </span>
+          </div>
+        )}
 
         {advice.marketDepthCaveat && (
           <div 

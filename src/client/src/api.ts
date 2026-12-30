@@ -53,6 +53,22 @@ export interface BestDealsResponse {
   totalPages: number;
 }
 
+export interface GameSourceOverrideItem {
+  gameId: string;
+  sourceCode: SourceCode;
+  externalId?: string;
+  isDisabled: boolean;
+  note?: string;
+  updatedAt: string;
+}
+
+export interface NexardaCandidate {
+  id: number;
+  name: string;
+  releaseYear: number | null;
+  slug?: string;
+}
+
 export interface RefreshGameResult {
   success: boolean;
   game: Game;
@@ -234,6 +250,58 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ includeKeyshops: true })
+    });
+  },
+
+  async getSourceOverrides(gameId: string): Promise<{
+    gameId: string;
+    steamAppId: number;
+    itadId: string | null;
+    nexardaId: number | null;
+    overrides: GameSourceOverrideItem[];
+  }> {
+    return apiFetch(`${API_BASE}/games/${gameId}/source-overrides`);
+  },
+
+  async searchNexardaCandidates(gameId: string, q?: string): Promise<{
+    query: string;
+    candidates: NexardaCandidate[];
+  }> {
+    const query = q ? `?q=${encodeURIComponent(q)}` : '';
+    return apiFetch(`${API_BASE}/games/${gameId}/sources/nexarda/search${query}`);
+  },
+
+  async setSourceOverride(gameId: string, payload: {
+    sourceCode: SourceCode;
+    externalId?: string | null;
+    isDisabled?: boolean;
+    note?: string | null;
+    invalidateExisting?: boolean;
+    reload?: boolean;
+  }): Promise<{
+    success: boolean;
+    override: GameSourceOverrideItem;
+    invalidatedCount: number;
+    offers: Offer[];
+  }> {
+    return apiFetch(`${API_BASE}/games/${gameId}/source-overrides`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async deleteSourceOverride(gameId: string, sourceCode: SourceCode): Promise<{ success: boolean; removed: boolean }> {
+    return apiFetch(`${API_BASE}/games/${gameId}/source-overrides/${encodeURIComponent(sourceCode)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async setOfferValidity(offerId: string, isValid: boolean): Promise<{ success: boolean; gameId: string; isValid: boolean }> {
+    return apiFetch(`${API_BASE}/offers/${encodeURIComponent(offerId)}/validity`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isValid })
     });
   },
 
