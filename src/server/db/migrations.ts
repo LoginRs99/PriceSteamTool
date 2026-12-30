@@ -1403,6 +1403,22 @@ export const MIGRATIONS: Migration[] = [
         ON price_history(game_id, merchant_id, source_code, edition_key, activation_platform, region_type, recorded_at);
       `);
     }
+  },
+  {
+    name: '042_game_source_overrides',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS game_source_overrides (
+          game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+          source_code TEXT NOT NULL,
+          external_id TEXT,
+          is_disabled INTEGER NOT NULL DEFAULT 0,
+          note TEXT,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (game_id, source_code)
+        );
+      `);
+    }
   }
 ];
 

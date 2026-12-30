@@ -6,12 +6,14 @@ import {
   gameRepo, 
   offerRepo, 
   sourceRepo, 
+  sourceOverrideRepo,
   pricingErrorRepo,
   purchaseRepo 
 } from '../db/index.js';
 import { syncOrchestrator } from '../sync/orchestrator.js';
 import { priceHistoryQueue } from '../sync/historyQueue.js';
 import { steamAdapter } from '../sources/steam.js';
+import { nexardaAdapter } from '../sources/nexarda.js';
 import { config } from '../config/index.js';
 import { exchangeRateService } from '../domain/exchangeRate.js';
 import type { WishlistFilterOptions, SourceCode } from '../../shared/types.js';
@@ -660,6 +662,109 @@ export const apiRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =>
       }
       return reply.status(500).send({ error: err.message });
     }
+  });
+
+  // Per-game source match overrides & manual disable/reload (e.g. Screamer old vs new)
+  fastify.get('/api/games/:id/source-overrides', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const game = gameRepo.getById(id);
+    if (!game) return reply.status(404).send({ error: 'Game not found' });
+    return {
+      gameId: game.id,
+      steamAppId: game.steamAppId,
+      itadId: game.itadId ?? null,
+      nexardaId: game.nexardaId ?? null,
+      overrides: sourceOverrideRepo.listForGame(game.id),
+    };
+  });
+
+  fastify.get('/api/games/:id/sources/nexarda/search', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const game = gameRepo.getById(id);
+    if (!game) return reply.status(404).send({ error: 'Game not found' });
+    const q = String((request.query as any)?.q || game.title).trim();
+    if (!q) return { candidates: [] };
+    try {
+      const candidates = await nexardaAdapter.searchCandidates(q);
+      return { query: q, candidates };
+    } catch (err: any) {
+      return reply.status(502).send({ error: err?.message || 'NEXARDA candidate search failed' });
+    }
+  });
+
+  fastify.post('/api/games/:id/source-overrides', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const game = gameRepo.getById(id);
+    if (!game) return reply.status(404).send({ error: 'Game not found' });
+
+    const schema = z.object({
+      sourceCode: z.enum(['steam', 'itad', 'cheapshark', 'ggdeals', 'nexarda', 'superduperbundle']),
+      externalId: z.string().trim().min(1).max(128).nullable().optional(),
+      isDisabled: z.boolean().optional(),
+      note: z.string().trim().max(300).nullable().optional(),
+      invalidateExisting: z.boolean().optional(),
+      reload: z.boolean().optional(),
+    });
+    const parsed = schema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: 'Invalid source override payload', details: parsed.error.issues });
+    }
+
+    const { sourceCode, externalId, isDisabled, note, invalidateExisting = true, reload = false } = parsed.data;
+    const override = sourceOverrideRepo.upsert({
+      gameId: game.id,
+      sourceCode,
+      externalId,
+      isDisabled,
+      note,
+    });
+
+    if (sourceCode === 'nexarda' && externalId !== undefined) {
+      nexardaAdapter.clearCache();
+      gameRepo.updateNexardaId(game.steamAppId, externalId ? Number(externalId) : (null as any));
+    } else if (sourceCode === 'itad' && externalId !== undefined) {
+      gameRepo.updateItadId(game.steamAppId, externalId ?? (null as any));
+    }
+
+    let invalidatedCount = 0;
+    if (invalidateExisting && (isDisabled || externalId !== undefined)) {
+      invalidatedCount = offerRepo.invalidateStaleForGameSource(game.id, sourceCode, []).invalidatedCount;
+      offerRepo.recomputeBestDealForGame(game.id);
+    }
+
+    let refreshResult = null;
+    if (reload && !isDisabled) {
+      refreshResult = await syncOrchestrator.refreshGame(game.id, { sources: [sourceCode] });
+    }
+
+    return {
+      success: true,
+      override,
+      invalidatedCount,
+      offers: refreshResult?.offers ?? offerRepo.getOffersForGame(game.id),
+    };
+  });
+
+  fastify.delete('/api/games/:id/source-overrides/:sourceCode', async (request, reply) => {
+    const { id, sourceCode } = request.params as { id: string; sourceCode: string };
+    const game = gameRepo.getById(id);
+    if (!game) return reply.status(404).send({ error: 'Game not found' });
+    const parsedCode = z.enum(['steam', 'itad', 'cheapshark', 'ggdeals', 'nexarda', 'superduperbundle']).safeParse(sourceCode);
+    if (!parsedCode.success) return reply.status(400).send({ error: 'Invalid sourceCode' });
+    const removed = sourceOverrideRepo.clear(game.id, parsedCode.data);
+    return { success: true, removed };
+  });
+
+  fastify.post('/api/offers/:offerId/validity', async (request, reply) => {
+    const { offerId } = request.params as { offerId: string };
+    const schema = z.object({ isValid: z.boolean() });
+    const parsed = schema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: 'Invalid validity payload', details: parsed.error.issues });
+    }
+    const updated = offerRepo.setOfferValidity(offerId, parsed.data.isValid);
+    if (!updated) return reply.status(404).send({ error: 'Offer not found' });
+    return { success: true, ...updated };
   });
 
   // ----------------------------------------------------

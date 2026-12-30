@@ -12,6 +12,7 @@ import {
   offerRepo, 
   merchantRepo, 
   sourceRepo,
+  sourceOverrideRepo,
   syncRunRepo,
   runAnalyze,
   type WishlistSyncGame 
@@ -815,6 +816,9 @@ export class SyncOrchestrator {
     knownBasePrice?: number,
     deferRecompute?: boolean
   ): Offer | undefined {
+    const override = sourceOverrideRepo.get(gameId, sourceCode);
+    if (override?.isDisabled) return undefined;
+
     const productNorm = normalizeProductType(rawOffer.productTypeRaw, rawOffer.merchantName);
     if (!productNorm.isValid) return;
 
@@ -917,6 +921,11 @@ export class SyncOrchestrator {
       }
 
       if (!circuitBreakers.canExecute(sourceCode).allowed) {
+        sourcesSkipped.push(sourceCode);
+        continue;
+      }
+
+      if (sourceOverrideRepo.get(gameId, sourceCode)?.isDisabled) {
         sourcesSkipped.push(sourceCode);
         continue;
       }

@@ -1530,6 +1530,22 @@ export const offerRepo = {
    * Invalidates offers that have not been observed in longer than maxAgeDays.
    * Prevents defunct/zombie offers from lingering forever as valid.
    */
+  /**
+   * Manually enables or disables an individual offer (e.g. wrong edition/version match)
+   * and recomputes the game's best deal.
+   */
+  setOfferValidity(offerId: string, isValid: boolean): { gameId: string; isValid: boolean } | null {
+    const row = prepareStmt(`SELECT game_id FROM offers WHERE id = ?`).get(offerId) as { game_id: string } | undefined;
+    if (!row) return null;
+    prepareStmt(`
+      UPDATE offers
+      SET is_valid = ?, is_best_deal = CASE WHEN ? = 0 THEN 0 ELSE is_best_deal END, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(isValid ? 1 : 0, isValid ? 1 : 0, offerId);
+    this.recomputeBestDealForGame(row.game_id);
+    return { gameId: row.game_id, isValid };
+  },
+
   invalidateExpiredOffers(maxAgeDays: number = OFFER_MAX_AGE_DAYS): { invalidatedCount: number } {
     if (!maxAgeDays || maxAgeDays <= 0) return { invalidatedCount: 0 };
     const cutoffIso = new Date(Date.now() - maxAgeDays * 24 * 3600 * 1000).toISOString();

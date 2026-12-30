@@ -6,7 +6,7 @@ import { circuitBreakers } from '../sync/circuitBreaker.js';
 import { normalizeRegion } from '../domain/normalizer.js';
 import { normalizeEdition } from '../domain/edition.js';
 import { isKeyshopSourceStr } from '../domain/priceIntelligence/types.js';
-import { gameRepo } from '../db/index.js';
+import { gameRepo, sourceOverrideRepo } from '../db/index.js';
 import { logInfo, logWarn } from '../utils/logger.js';
 import { generateSearchQueryCandidates, scoreCandidate } from './titleMatcher.js';
 
@@ -121,16 +121,58 @@ export class NexardaSourceAdapter implements PriceSourceAdapter {
    * 3. Queries /api/v3/find?steam=... (verified with candidate scoring)
    * 4. Multi-tier candidate search /api/v3/search?type=games&q=... with anti-collision scoring
    */
+  /**
+   * Manual candidate search returning title, ID, slug, and releaseYear for UI match selection
+   */
+  public async searchCandidates(query: string): Promise<Array<{ id: number; name: string; releaseYear: number | null; slug?: string }>> {
+    const clean = query?.trim();
+    if (!clean) return [];
+    const searchUrl = `https://www.nexarda.com/api/v3/search?type=games&q=${encodeURIComponent(clean)}`;
+    const searchRes = await safeFetchJson<NexardaSearchResponse>(searchUrl, {
+      headers: this.getRequestHeaders()
+    }, 8000);
+    const items = searchRes?.results?.items;
+    if (!Array.isArray(items)) return [];
+    const seen = new Set<number>();
+    const out: Array<{ id: number; name: string; releaseYear: number | null; slug?: string }> = [];
+    for (const item of items) {
+      const id = Number(item?.game_info?.id);
+      if (!id || Number.isNaN(id) || seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        id,
+        name: item.game_info?.name || item.title,
+        releaseYear: item.game_info?.release_date
+          ? new Date(item.game_info.release_date * 1000).getFullYear()
+          : null,
+        slug: item.slug,
+      });
+    }
+    return out;
+  }
+
   public async resolveNexardaId(
     steamAppId: number,
     gameTitle?: string,
     releaseYear?: number | null
   ): Promise<number | null> {
+    const existingGame = gameRepo.getBySteamAppId(steamAppId);
+    const override = existingGame ? sourceOverrideRepo.get(existingGame.id, 'nexarda') : null;
+    if (override?.isDisabled) {
+      return null;
+    }
+    if (override?.externalId) {
+      const manualId = Number(override.externalId);
+      if (!Number.isNaN(manualId) && manualId > 0) {
+        this.idCache.set(steamAppId, manualId);
+        return manualId;
+      }
+    }
+
     if (this.idCache.has(steamAppId)) {
       return this.idCache.get(steamAppId)!;
     }
 
-    const existingGame = gameRepo.getBySteamAppId(steamAppId);
     if (existingGame?.nexardaId) {
       this.idCache.set(steamAppId, existingGame.nexardaId);
       return existingGame.nexardaId;
@@ -315,7 +357,10 @@ export class NexardaSourceAdapter implements PriceSourceAdapter {
         circuitBreakers.recordSuccess('nexarda');
 
         // Anti-poisoning check: verify that returned product name actually matches gameTitle
-        if (res?.info?.name && gameTitle) {
+        // Skip auto-clear if user manually overrode nexarda mapping for this game
+        const gameForOverride = gameRepo.getBySteamAppId(steamAppId);
+        const hasManualOverride = Boolean(gameForOverride && sourceOverrideRepo.get(gameForOverride.id, 'nexarda')?.externalId);
+        if (!hasManualOverride && res?.info?.name && gameTitle) {
           const check = scoreCandidate(gameTitle, res.info.name, targetYear);
           if (!check.match) {
             logWarn(`[NEXARDA] Stored ID ${nexardaId} returned mismatched game "${res.info.name}" for "${gameTitle}" (${steamAppId}). Clearing poisoned ID.`);

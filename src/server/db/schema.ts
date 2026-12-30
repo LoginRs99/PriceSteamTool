@@ -326,6 +326,17 @@ CREATE TABLE IF NOT EXISTS purchases (
 
 CREATE INDEX IF NOT EXISTS idx_purchases_profile_date ON purchases(profile_id, purchased_at DESC);
 CREATE INDEX IF NOT EXISTS idx_purchases_game ON purchases(game_id);
+
+-- 17. Per-Game Source Match Overrides (manual ID override / disable bad match)
+CREATE TABLE IF NOT EXISTS game_source_overrides (
+  game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  source_code TEXT NOT NULL,
+  external_id TEXT,
+  is_disabled INTEGER NOT NULL DEFAULT 0,
+  note TEXT,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (game_id, source_code)
+);
 `;
 
 export const SEED_SOURCES_SQL = `
