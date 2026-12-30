@@ -1043,7 +1043,9 @@ export const offerRepo = {
              m.is_official, m.name as merchant_name, o.edition_key
       FROM offers o
       JOIN merchants m ON o.merchant_id = m.id
+      JOIN games g ON o.game_id = g.id
       WHERE o.game_id = ? AND o.is_valid = 1 AND o.is_likely_pricing_error = 0
+        AND NOT (COALESCE(g.is_free, 0) = 1 AND o.price_eur > 0)
       ORDER BY
         CASE
           WHEN (julianday('now') - julianday(COALESCE(o.last_observed_at, o.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS} THEN 0

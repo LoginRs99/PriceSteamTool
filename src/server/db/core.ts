@@ -31,13 +31,16 @@ export const BEST_DEAL_RECOMPUTE_ALL_SQL = `
           ELSE 1
         END ASC,
         CASE WHEN o.edition_key = 'standard' THEN 0 ELSE 1 END ASC,
+        CASE WHEN o.activation_platform = 'steam' THEN 0 ELSE 1 END ASC,
         o.price_eur ASC,
         m.is_official DESC,
         COALESCE(o.last_observed_at, o.fetched_at) DESC
     ) as rn
     FROM offers o
     JOIN merchants m ON o.merchant_id = m.id
+    JOIN games g ON o.game_id = g.id
     WHERE o.is_valid = 1 AND o.is_likely_pricing_error = 0
+      AND NOT (COALESCE(g.is_free, 0) = 1 AND o.price_eur > 0)
   )
   UPDATE offers SET is_best_deal = 1 WHERE id IN (SELECT id FROM ranked WHERE rn = 1);
 `;

@@ -6,6 +6,7 @@ import { generateActionSignal } from '../../domain/actionSignal.js';
 import { generatePriceIntelligence } from '../../domain/priceIntelligence.js';
 import { isKeyshopSourceStr, isOfficialStoreSource, isAggregatorSource } from '../../domain/priceIntelligence/types.js';
 import { FRESHNESS_WINDOW_MS } from '../../domain/constants.js';
+const FRESHNESS_WINDOW_HOURS = Math.round(FRESHNESS_WINDOW_MS / (60 * 60 * 1000));
 import { calculateSteamDbRating } from '../../domain/rating.js';
 import { repairMojibake, isGameUnreleased, isGameDelisted } from '../../domain/normalizer.js';
 import { getGameSubscriptions } from '../../domain/subscriptions.js';
@@ -717,7 +718,7 @@ export const gameRepo = {
                ROW_NUMBER() OVER (
                  PARTITION BY o.game_id
                  ORDER BY
-                   CASE WHEN (julianday('now') - julianday(COALESCE(o.last_observed_at, o.fetched_at))) * 24 <= 168 THEN 0 ELSE 1 END ASC,
+                   CASE WHEN (julianday('now') - julianday(COALESCE(o.last_observed_at, o.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS} THEN 0 ELSE 1 END ASC,
                    CASE WHEN o.edition_key = 'standard' THEN 0 ELSE 1 END ASC,
                    CASE WHEN o.activation_platform = 'steam' THEN 0 ELSE 1 END ASC,
                    o.price_eur ASC,
@@ -735,7 +736,7 @@ export const gameRepo = {
                ROW_NUMBER() OVER (
                  PARTITION BY o.game_id
                  ORDER BY
-                   CASE WHEN (julianday('now') - julianday(COALESCE(o.last_observed_at, o.fetched_at))) * 24 <= 168 THEN 0 ELSE 1 END ASC,
+                   CASE WHEN (julianday('now') - julianday(COALESCE(o.last_observed_at, o.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS} THEN 0 ELSE 1 END ASC,
                    CASE WHEN o.edition_key = 'standard' THEN 0 ELSE 1 END ASC,
                    CASE WHEN o.activation_platform = 'steam' THEN 0 ELSE 1 END ASC,
                    o.price_eur ASC,
