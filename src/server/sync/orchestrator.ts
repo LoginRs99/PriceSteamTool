@@ -856,6 +856,7 @@ export class SyncOrchestrator {
       editionName: rawOffer.editionName,
       editionKey: rawOffer.editionKey,
       identityConfidence: rawOffer.identityConfidence,
+      activationPlatform: rawOffer.activationPlatform,
       sourceFamilyConflict: rawOffer.sourceFamilyConflict
     }, { deferRecompute });
   }
