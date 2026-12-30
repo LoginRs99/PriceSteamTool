@@ -369,6 +369,7 @@ describe('App Root Component (Monolith & Decomposed Regression Tests)', () => {
       expect(screen.getAllByText('Terraria')[0]).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /More tools/i }));
     const discordBtn = screen.getByTitle(/Discord Webhook Deal Alerts/i);
     await act(async () => {
       fireEvent.click(discordBtn);

@@ -37,6 +37,7 @@ describe('Step D1: FX status badge, extended CSV link, and accuracy filter contr
       expect(screen.getByText('FX: Fallback')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /More tools/i }));
     const csvLink = screen.getByText('Export CSV').closest('a');
     expect(csvLink).toHaveAttribute('href', '/api/export/offers.csv?extended=true');
   });

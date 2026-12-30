@@ -202,7 +202,8 @@ describe('Modals & Ancillary Components', () => {
       fireEvent.click(syncBtn);
       expect(triggerSyncMock).toHaveBeenCalled();
 
-      const shortcutsBtn = screen.getByRole('button', { name: /Keyboard shortcuts \(\?\)/i });
+      fireEvent.click(screen.getByRole('button', { name: /More tools/i }));
+      const shortcutsBtn = screen.getByRole('menuitem', { name: /Shortcuts \(\?\)/i });
       expect(shortcutsBtn).toBeInTheDocument();
       fireEvent.click(shortcutsBtn);
       expect(openShortcutsMock).toHaveBeenCalledTimes(1);

@@ -95,6 +95,9 @@ describe('Step D2: SourceMatchesPanel, Hide Offer, excl. checkout fees, and Veri
 
     render(<SourceMatchesPanel gameId="g-1" gameTitle="Screamer" onChanged={onChanged} />);
 
+    // Expand collapsible panel
+    fireEvent.click(screen.getByRole('button', { name: /Source Matches & Manual Overrides/i }));
+
     await waitFor(() => {
       expect(screen.getByText('ID: 100')).toBeInTheDocument();
       expect(screen.getByText('ID: itad-abc')).toBeInTheDocument();

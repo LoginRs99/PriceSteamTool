@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { api, type GameSourceOverrideItem, type NexardaCandidate } from '../../api.js';
 import type { SourceCode } from '../../types.js';
-import { Link2, Search, RotateCcw, Ban, RefreshCw } from 'lucide-react';
+import { Link2, Search, RotateCcw, Ban, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface SourceMatchesPanelProps {
   gameId: string;
@@ -33,6 +33,7 @@ export const SourceMatchesPanel: React.FC<SourceMatchesPanelProps> = ({
   const [searchQuery, setSearchQuery] = useState(gameTitle);
   const [searching, setSearching] = useState(false);
   const [candidates, setCandidates] = useState<NexardaCandidate[] | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   const loadOverrides = useCallback(async () => {
     setLoading(true);
@@ -134,34 +135,74 @@ export const SourceMatchesPanel: React.FC<SourceMatchesPanelProps> = ({
   };
 
   const getOverride = (code: SourceCode) => overrides.find(o => o.sourceCode === code);
+  const disabledCount = overrides.filter(o => o.isDisabled).length;
+  const manualCount = overrides.filter(o => o.externalId && !o.isDisabled).length;
+  const summaryLabel = disabledCount > 0
+    ? `${disabledCount} disabled`
+    : manualCount > 0
+      ? `${manualCount} manual`
+      : 'Auto';
 
   return (
     <section
       aria-label="Source matches and overrides"
       style={{
         marginTop: 8,
-        padding: '14px 16px',
+        padding: expanded ? '12px 14px' : '10px 14px',
         borderRadius: 'var(--radius-md)',
         background: 'var(--bg-surface-elevated)',
         border: '1px solid var(--border-subtle)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 12,
+        gap: expanded ? 12 : 0,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+      <button
+        type="button"
+        onClick={() => setExpanded(v => !v)}
+        aria-expanded={expanded}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          width: '100%',
+          background: 'none',
+          border: 'none',
+          padding: 0,
+          color: 'var(--text-primary)',
+          cursor: 'pointer',
+          gap: 8,
+          textAlign: 'left',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Link2 size={14} color="var(--accent-blue)" />
-          <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>
+          <Link2 size={14} color="var(--accent-blue)" aria-hidden="true" />
+          <span style={{ fontSize: 13, fontWeight: 700 }}>
             Source Matches &amp; Manual Overrides
-          </h5>
+          </span>
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              padding: '1px 6px',
+              borderRadius: 'var(--radius-sm)',
+              background: disabledCount > 0 ? 'rgba(239, 68, 68, 0.14)' : manualCount > 0 ? 'rgba(56, 189, 248, 0.14)' : 'rgba(148, 163, 184, 0.12)',
+              color: disabledCount > 0 ? '#f87171' : manualCount > 0 ? '#38bdf8' : 'var(--dim)',
+              border: '1px solid var(--line)',
+            }}
+          >
+            {summaryLabel}
+          </span>
         </div>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-          Fix wrong edition or remake matches (e.g. old vs new release)
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-muted)' }}>
+          <span>{expanded ? 'Hide' : 'Manage'}</span>
+          {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
         </span>
-      </div>
+      </button>
 
-      {error && (
+      {expanded && (
+        <>
+          {error && (
         <div role="alert" style={{ fontSize: 12, color: '#f87171', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 4, padding: '6px 10px' }}>
           {error}
         </div>
@@ -323,6 +364,8 @@ export const SourceMatchesPanel: React.FC<SourceMatchesPanelProps> = ({
             })
           )}
         </div>
+      )}
+        </>
       )}
     </section>
   );
