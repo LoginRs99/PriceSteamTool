@@ -149,10 +149,19 @@ export const offerRepo = {
     const identityConfidence = data.identityConfidence || 'CONFIDENT';
     const activationPlatform: ActivationPlatform = data.activationPlatform || 'steam';
     const regionType: RegionType = (data.regionType || 'GLOBAL') as RegionType;
-    const discount = (data as any).discountPercent !== undefined ? (data as any).discountPercent : 
-      (data.originalPriceEur && data.originalPriceEur > data.priceEur 
-        ? Math.round(((data.originalPriceEur - data.priceEur) / data.originalPriceEur) * 100) 
-        : 0);
+    const gameBaseRow = (data.discountPercent === undefined && !(data.originalPriceEur && data.originalPriceEur > data.priceEur))
+      ? (prepareStmt(`SELECT base_price_eur FROM games WHERE id = ?`).get(data.gameId) as { base_price_eur: number | null } | undefined)
+      : undefined;
+    const refOriginalForDiscount = (data.originalPriceEur && data.originalPriceEur > data.priceEur)
+      ? data.originalPriceEur
+      : (gameBaseRow?.base_price_eur && Number(gameBaseRow.base_price_eur) > data.priceEur
+          ? Number(gameBaseRow.base_price_eur)
+          : undefined);
+    const discount = data.discountPercent !== undefined
+      ? data.discountPercent
+      : (refOriginalForDiscount
+          ? Math.round(((refOriginalForDiscount - data.priceEur) / refOriginalForDiscount) * 100)
+          : 0);
 
     const tx = db.transaction(() => {
       let offerId: string;
