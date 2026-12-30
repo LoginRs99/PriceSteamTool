@@ -25,10 +25,14 @@ import type {
 const FRESHNESS_WINDOW_HOURS = Math.round(FRESHNESS_WINDOW_MS / (60 * 60 * 1000));
 
 export function isCompatiblePeerOffer(
-  target: { productType: string; regionType: string; priceEur?: number },
+  target: { productType: string; regionType: string; priceEur?: number; editionKey?: string; activationPlatform?: string },
   peer: {
     productType?: string;
     regionType?: string;
+    editionKey?: string;
+    edition_key?: string;
+    activationPlatform?: string;
+    activation_platform?: string;
     isValid?: boolean;
     isAnomaly?: boolean;
     isLikelyPricingError?: boolean;
@@ -69,6 +73,16 @@ export function isCompatiblePeerOffer(
   
   const peerProductType = peer.productType ?? peer.product_type;
   if (peerProductType !== target.productType && !(target.productType === 'STEAM_GIFT' && peerProductType === 'STEAM_KEY')) {
+    return false;
+  }
+
+  const peerEditionKey = peer.editionKey ?? peer.edition_key;
+  if (target.editionKey && peerEditionKey && peerEditionKey !== target.editionKey) {
+    return false;
+  }
+
+  const peerPlatform = peer.activationPlatform ?? peer.activation_platform;
+  if (target.activationPlatform && peerPlatform && peerPlatform !== target.activationPlatform) {
     return false;
   }
 
@@ -354,13 +368,13 @@ export const offerRepo = {
       const merchantInfo = prepareStmt(`SELECT name, is_official FROM merchants WHERE id = ?`).get(data.merchantId) as any;
       
       const otherOffersRows = prepareStmt(`
-        SELECT o.price_eur, o.merchant_id, o.product_type, o.region_type, o.is_valid, o.is_likely_pricing_error, o.last_observed_at, o.fetched_at
+        SELECT o.price_eur, o.merchant_id, o.product_type, o.region_type, o.edition_key, o.activation_platform, o.is_valid, o.is_likely_pricing_error, o.last_observed_at, o.fetched_at
         FROM offers o
         WHERE o.game_id = ? AND o.merchant_id != ?
       `).all(data.gameId, data.merchantId) as any[];
 
       const freshPeerRows = otherOffersRows.filter(row => isCompatiblePeerOffer(
-        { productType: data.productType, regionType: data.regionType, priceEur: data.priceEur },
+        { productType: data.productType, regionType: data.regionType, priceEur: data.priceEur, editionKey, activationPlatform },
         { ...row, isLikelyPricingError: Boolean(row.is_likely_pricing_error) }
       ));
 
