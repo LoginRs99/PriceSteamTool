@@ -193,25 +193,78 @@ export const AdvancedFiltersDrawer: React.FC<AdvancedFiltersDrawerProps> = ({
         </select>
       </div>
 
-      {/* Store Type Selection */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-          Store Verification
-        </label>
-        <select
-          className="select-input"
-          style={{ padding: '7px 12px', fontSize: 13 }}
-          value={filters.merchantType || 'all'}
-          onChange={(e) => onFilterChange({ merchantType: e.target.value as any, page: 1 })}
-        >
-          <option value="all">All Stores (Official & Marketplaces)</option>
-          <option value="official">Official Stores Only (Steam, Humble, etc.)</option>
-          <option value="keyshop">Keyshops & Marketplaces (Eneba, Kinguin, etc.)</option>
-        </select>
+      {/* Store Type & Region Selection */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="filter-store-type" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            Store Verification
+          </label>
+          <select
+            id="filter-store-type"
+            className="select-input"
+            style={{ padding: '7px 12px', fontSize: 13 }}
+            value={filters.merchantType || 'all'}
+            onChange={(e) => onFilterChange({ merchantType: e.target.value as any, page: 1 })}
+          >
+            <option value="all">All Stores (Official & Marketplaces)</option>
+            <option value="official">Official Stores Only (Steam, Humble, etc.)</option>
+            <option value="keyshop">Keyshops & Marketplaces (Eneba, Kinguin, etc.)</option>
+          </select>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="filter-region-type" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            Activation Region
+          </label>
+          <select
+            id="filter-region-type"
+            className="select-input"
+            aria-label="Filter by activation region"
+            style={{ padding: '7px 12px', fontSize: 13 }}
+            value={filters.regionType || ''}
+            onChange={(e) => onFilterChange({ regionType: (e.target.value || undefined) as any, page: 1 })}
+          >
+            <option value="">All Regions</option>
+            <option value="HU">Hungary (HU) Only</option>
+            <option value="EU">Hungary &amp; EU (HU + EU)</option>
+            <option value="GLOBAL">Global Only</option>
+          </select>
+        </div>
       </div>
 
-      {/* Clean Toggles */}
+      {/* Accuracy & Freshness Toggles */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.82rem' }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 2 }}>
+          Accuracy &amp; Freshness
+        </div>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input 
+            type="checkbox"
+            checked={Boolean(filters.verifiedOnly)}
+            onChange={(e) => onFilterChange({ verifiedOnly: e.target.checked, page: 1 })}
+          />
+          <span style={{ color: '#38bdf8', fontWeight: 600 }}>Verified Steam Keys Only</span>
+        </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input 
+            type="checkbox"
+            checked={Boolean(filters.hideStale)}
+            onChange={(e) => onFilterChange({ hideStale: e.target.checked, page: 1 })}
+          />
+          <span>Hide Stale Offers (&gt;72h old)</span>
+        </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input 
+            type="checkbox"
+            checked={Boolean(filters.voucherFreeOnly)}
+            onChange={(e) => onFilterChange({ voucherFreeOnly: e.target.checked, page: 1 })}
+          />
+          <span>No Voucher Code Required</span>
+        </label>
+
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
           <input 
             type="checkbox"
@@ -220,6 +273,31 @@ export const AdvancedFiltersDrawer: React.FC<AdvancedFiltersDrawerProps> = ({
           />
           <span style={{ color: '#10b981', fontWeight: 600 }}>🛡️ Official Store Record Lows Only</span>
         </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input 
+            type="checkbox"
+            checked={Boolean(filters.hidePricingErrors)}
+            onChange={(e) => onFilterChange({ hidePricingErrors: e.target.checked, page: 1 })}
+          />
+          <span>Hide Pricing Errors</span>
+        </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input 
+            type="checkbox"
+            checked={Boolean(filters.hideProvisional)}
+            onChange={(e) => onFilterChange({ hideProvisional: e.target.checked, page: 1 })}
+          />
+          <span>Hide Provisional Deal Scores (&lt;5 price samples)</span>
+        </label>
+      </div>
+
+      {/* Deal & Content Toggles */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.82rem' }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 2 }}>
+          Deals &amp; Content
+        </div>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
           <input 
@@ -237,15 +315,6 @@ export const AdvancedFiltersDrawer: React.FC<AdvancedFiltersDrawerProps> = ({
             onChange={(e) => onFilterChange({ buyOnly: e.target.checked, page: 1 })}
           />
           <span>Buy Recommendations Only</span>
-        </label>
-
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-          <input 
-            type="checkbox"
-            checked={Boolean(filters.hidePricingErrors)}
-            onChange={(e) => onFilterChange({ hidePricingErrors: e.target.checked, page: 1 })}
-          />
-          <span>Hide Pricing Errors</span>
         </label>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
@@ -270,9 +339,18 @@ export const AdvancedFiltersDrawer: React.FC<AdvancedFiltersDrawerProps> = ({
           <input 
             type="checkbox"
             checked={Boolean(filters.hideDlcs)}
-            onChange={(e) => onFilterChange({ hideDlcs: e.target.checked, page: 1 })}
+            onChange={(e) => onFilterChange({ hideDlcs: e.target.checked, dlcOnly: e.target.checked ? false : filters.dlcOnly, page: 1 })}
           />
-          <span>Hide DLCs & Add-ons</span>
+          <span>Hide DLCs &amp; Add-ons</span>
+        </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input 
+            type="checkbox"
+            checked={Boolean(filters.dlcOnly)}
+            onChange={(e) => onFilterChange({ dlcOnly: e.target.checked, hideDlcs: e.target.checked ? false : filters.hideDlcs, page: 1 })}
+          />
+          <span>DLCs &amp; Add-ons Only</span>
         </label>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
@@ -291,15 +369,6 @@ export const AdvancedFiltersDrawer: React.FC<AdvancedFiltersDrawerProps> = ({
             onChange={(e) => onFilterChange({ hideFamilyShared: e.target.checked, page: 1 })}
           />
           <span>Hide Family Shared Games (Family Library)</span>
-        </label>
-
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-          <input 
-            type="checkbox"
-            checked={Boolean(filters.hideProvisional)}
-            onChange={(e) => onFilterChange({ hideProvisional: e.target.checked, page: 1 })}
-          />
-          <span>Hide Provisional Deal Scores (&lt;5 price samples)</span>
         </label>
       </div>
     </div>

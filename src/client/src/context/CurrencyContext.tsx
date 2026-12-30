@@ -35,6 +35,9 @@ interface CurrencyContextType {
   setCurrency: (c: SupportedCurrency) => void;
   currencyInfo: CurrencyInfo;
   rates: Record<string, number>;
+  isFallback: boolean;
+  lastFetchedAt: string | null;
+  rateAgeHours: number | null;
   formatPrice: (eurVal: number | null | undefined) => string;
   convertEurToLocal: (eurVal: number | null | undefined) => number | null;
   convertLocalToEur: (localVal: number | null | undefined) => number | null;
@@ -45,6 +48,9 @@ const CurrencyContext = createContext<CurrencyContextType>({
   setCurrency: () => {},
   currencyInfo: CURRENCY_MAP.EUR,
   rates: DEFAULT_RATES_FROM_EUR,
+  isFallback: false,
+  lastFetchedAt: null,
+  rateAgeHours: null,
   formatPrice: (eurVal) => eurVal != null ? `€${eurVal.toFixed(2)}` : '—',
   convertEurToLocal: (eurVal) => eurVal ?? null,
   convertLocalToEur: (localVal) => localVal ?? null,
@@ -64,20 +70,28 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   });
 
   const [rates, setRates] = useState<Record<string, number>>(DEFAULT_RATES_FROM_EUR);
+  const [isFallback, setIsFallback] = useState<boolean>(false);
+  const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
+  const [rateAgeHours, setRateAgeHours] = useState<number | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     api.getExchangeRates()
-      .then((res: { base: string; rates: Record<string, number> }) => {
+      .then((res) => {
         if (isMounted && res?.rates) {
           setRates(prev => ({
             ...prev,
             ...res.rates
           }));
+          setIsFallback(Boolean(res.isFallback));
+          setLastFetchedAt(res.lastFetchedAt ?? null);
+          setRateAgeHours(typeof res.rateAgeHours === 'number' ? res.rateAgeHours : null);
         }
       })
       .catch(() => {
-        // Fallback rates already loaded
+        if (isMounted) {
+          setIsFallback(true);
+        }
       });
     return () => {
       isMounted = false;
@@ -131,10 +145,13 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setCurrency,
     currencyInfo,
     rates,
+    isFallback,
+    lastFetchedAt,
+    rateAgeHours,
     formatPrice,
     convertEurToLocal,
     convertLocalToEur,
-  }), [currency, setCurrency, currencyInfo, rates, formatPrice, convertEurToLocal, convertLocalToEur]);
+  }), [currency, setCurrency, currencyInfo, rates, isFallback, lastFetchedAt, rateAgeHours, formatPrice, convertEurToLocal, convertLocalToEur]);
 
   return (
     <CurrencyContext.Provider value={contextValue}>

@@ -79,6 +79,11 @@ export function useFilterState(
   if (filters.hideProvisional) activeFilterCount++;
   if (filters.hideUnreleased) activeFilterCount++;
   if (filters.hideDlcs) activeFilterCount++;
+  if (filters.dlcOnly) activeFilterCount++;
+  if (filters.verifiedOnly) activeFilterCount++;
+  if (filters.hideStale) activeFilterCount++;
+  if (filters.voucherFreeOnly) activeFilterCount++;
+  if (filters.regionType) activeFilterCount++;
   if (filters.includeFreeGames) activeFilterCount++;
   if (filters.hideFamilyShared) activeFilterCount++;
   if (filters.freshDropsDays && filters.freshDropsDays > 0) activeFilterCount++;
@@ -108,6 +113,11 @@ export function useFilterState(
       hideProvisional: false,
       hideUnreleased: false,
       hideDlcs: false,
+      dlcOnly: false,
+      verifiedOnly: false,
+      hideStale: false,
+      voucherFreeOnly: false,
+      regionType: undefined,
       includeFreeGames: false,
       hideFamilyShared: false,
       buyOnly: false,

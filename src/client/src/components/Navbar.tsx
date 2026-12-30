@@ -28,7 +28,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const hasDegradedSource = (sources && sources.some(s => s.isEnabled && (s.state === 'BACKOFF' || s.state === 'COOLDOWN' || s.state === 'PAUSED' || s.failureCount > 0 || s.rateLimitCount > 0)))
     || (syncProgress?.sourceProgress ? Object.values(syncProgress.sourceProgress).some(p => p.state === 'BACKOFF' || p.state === 'PAUSED') : false);
-  const { currency, setCurrency } = useCurrency();
+  const { currency, setCurrency, isFallback, lastFetchedAt, rateAgeHours } = useCurrency();
+  const isFxStale = !isFallback && rateAgeHours !== null && rateAgeHours > 24;
+  const fxWarningLabel = isFallback ? 'FX: Fallback' : isFxStale ? `FX: Stale (${Math.round(rateAgeHours!)}h)` : null;
+  const fxWarningTitle = isFallback
+    ? 'Using built-in fallback FX rates — EUR conversions may differ slightly from live rates.'
+    : isFxStale
+      ? `FX rates are ${Math.round(rateAgeHours!)} hours old${lastFetchedAt ? ` (fetched ${new Date(lastFetchedAt).toLocaleString()})` : ''}.`
+      : undefined;
   const isSyncing = syncProgress?.status === 'RUNNING';
   const percent = syncProgress && syncProgress.totalGames > 0 
     ? Math.round((syncProgress.processedGames / syncProgress.totalGames) * 100) 
@@ -95,14 +102,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               </option>
             ))}
           </select>
+          {fxWarningLabel && (
+            <span
+              className="fx-status-badge"
+              title={fxWarningTitle}
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: '#f59e0b',
+                background: 'rgba(245, 158, 11, 0.14)',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '3px 6px',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {fxWarningLabel}
+            </span>
+          )}
         </div>
 
         {/* Export All Offers as CSV */}
         <a 
-          href="/api/export/offers.csv" 
+          href="/api/export/offers.csv?extended=true" 
           download="priceSteamTool-offers-export.csv" 
           className="btn btn-outline" 
-          title="Export all current offers for wishlist games as CSV"
+          title="Export all current offers for wishlist games as CSV (includes region, platform, voucher & observation timestamp)"
           style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
         >
           <Download size={15} />

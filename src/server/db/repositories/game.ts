@@ -180,8 +180,31 @@ export function buildWishlistFilterClause(
   }
 
   // DLC filtering
-  if (options.hideDlcs) {
+  if (options.dlcOnly) {
+    whereClauses.push(`g.is_dlc = 1`);
+  } else if (options.hideDlcs) {
     whereClauses.push(`(g.is_dlc = 0 OR g.is_dlc IS NULL)`);
+  }
+
+  // Accuracy & freshness filtering
+  if (options.verifiedOnly) {
+    whereClauses.push(`(bo.id IS NOT NULL AND bo.is_valid = 1 AND bo.is_likely_pricing_error = 0 AND COALESCE(bo.identity_confidence, 'CONFIDENT') != 'AMBIGUOUS' AND COALESCE(bo.activation_platform, 'steam') = 'steam')`);
+  }
+
+  if (options.hideStale) {
+    whereClauses.push(`(bo.id IS NOT NULL AND (julianday('now') - julianday(COALESCE(bo.last_observed_at, bo.fetched_at))) * 24 <= ${FRESHNESS_WINDOW_HOURS})`);
+  }
+
+  if (options.voucherFreeOnly) {
+    whereClauses.push(`(bo.voucher_code IS NULL OR TRIM(bo.voucher_code) = '')`);
+  }
+
+  if (options.regionType === 'HU') {
+    whereClauses.push(`bo.region_type = 'HU'`);
+  } else if (options.regionType === 'EU') {
+    whereClauses.push(`bo.region_type IN ('HU', 'EU')`);
+  } else if (options.regionType === 'GLOBAL') {
+    whereClauses.push(`bo.region_type = 'GLOBAL'`);
   }
 
   // Family Shared filtering (respects exclusions)

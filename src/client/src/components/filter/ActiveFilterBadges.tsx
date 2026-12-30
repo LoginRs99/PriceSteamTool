@@ -168,6 +168,42 @@ export const ActiveFilterBadges: React.FC<ActiveFilterBadgesProps> = ({
         </span>
       )}
 
+      {filters.dlcOnly && (
+        <span className="filter-active-tag">
+          DLCs Only
+          <X size={12} className="tag-remove-icon" onClick={() => onFilterChange({ dlcOnly: false, page: 1 })} />
+        </span>
+      )}
+
+      {filters.verifiedOnly && (
+        <span className="filter-active-tag" style={{ borderColor: 'rgba(56, 189, 248, 0.4)', color: '#38bdf8' }}>
+          <ShieldCheck size={11} style={{ marginRight: 4 }} />
+          Verified Steam Only
+          <X size={12} className="tag-remove-icon" onClick={() => onFilterChange({ verifiedOnly: false, page: 1 })} />
+        </span>
+      )}
+
+      {filters.hideStale && (
+        <span className="filter-active-tag">
+          Hide Stale (&gt;72h)
+          <X size={12} className="tag-remove-icon" onClick={() => onFilterChange({ hideStale: false, page: 1 })} />
+        </span>
+      )}
+
+      {filters.voucherFreeOnly && (
+        <span className="filter-active-tag">
+          No Voucher Required
+          <X size={12} className="tag-remove-icon" onClick={() => onFilterChange({ voucherFreeOnly: false, page: 1 })} />
+        </span>
+      )}
+
+      {filters.regionType && (
+        <span className="filter-active-tag">
+          Region: {filters.regionType === 'EU' ? 'HU + EU' : filters.regionType}
+          <X size={12} className="tag-remove-icon" onClick={() => onFilterChange({ regionType: undefined, page: 1 })} />
+        </span>
+      )}
+
       {filters.includeFreeGames && (
         <span className="filter-active-tag" style={{ borderColor: 'rgba(16, 185, 129, 0.4)', color: '#34d399' }}>
           Include Free Games

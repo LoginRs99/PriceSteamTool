@@ -408,6 +408,11 @@ export interface WishlistFilterOptions {
   targetReachedOnly?: boolean;
   hideUnreleased?: boolean;
   hideDlcs?: boolean;
+  dlcOnly?: boolean;
+  verifiedOnly?: boolean;
+  hideStale?: boolean;
+  voucherFreeOnly?: boolean;
+  regionType?: 'HU' | 'EU' | 'GLOBAL';
   includeFreeGames?: boolean;
   hideFamilyShared?: boolean;
   freshDropsDays?: number;

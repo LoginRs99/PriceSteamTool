@@ -168,6 +168,11 @@ export const api = {
     if (options.hasPricingErrors) params.set('hasPricingErrors', 'true');
     if (options.hideUnreleased) params.set('hideUnreleased', 'true');
     if (options.hideDlcs) params.set('hideDlcs', 'true');
+    if (options.dlcOnly) params.set('dlcOnly', 'true');
+    if (options.verifiedOnly) params.set('verifiedOnly', 'true');
+    if (options.hideStale) params.set('hideStale', 'true');
+    if (options.voucherFreeOnly) params.set('voucherFreeOnly', 'true');
+    if (options.regionType) params.set('regionType', options.regionType);
     if (options.includeFreeGames) params.set('includeFreeGames', 'true');
     if (options.hideFamilyShared) params.set('hideFamilyShared', 'true');
     if (options.priceEvent) params.set('priceEvent', options.priceEvent);
@@ -345,8 +350,14 @@ export const api = {
     return `${API_BASE}/export/offers.csv`;
   },
 
-  async getExchangeRates(): Promise<{ base: string; rates: Record<string, number> }> {
-    return apiFetch<{ base: string; rates: Record<string, number> }>(`${API_BASE}/exchange-rates`);
+  async getExchangeRates(): Promise<{
+    base: string;
+    rates: Record<string, number>;
+    isFallback?: boolean;
+    lastFetchedAt?: string | null;
+    rateAgeHours?: number | null;
+  }> {
+    return apiFetch(`${API_BASE}/exchange-rates`);
   },
 
   // Purchase Journal & Savings Tracker
