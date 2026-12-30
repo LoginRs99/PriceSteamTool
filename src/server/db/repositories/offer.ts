@@ -1453,6 +1453,11 @@ export const offerRepo = {
     is_anomaly: number;
     is_best_deal: number;
     last_observed_at: string | null;
+    edition_name: string | null;
+    activation_platform: string | null;
+    region_type: string | null;
+    voucher_code: string | null;
+    identity_confidence: string | null;
   }> {
     return prepareStmt(`
       SELECT
@@ -1473,7 +1478,12 @@ export const offerRepo = {
         o.pricing_error_confidence,
         o.pricing_error_reason,
         o.is_best_deal,
-        o.last_observed_at
+        o.last_observed_at,
+        o.edition_name,
+        o.activation_platform,
+        o.region_type,
+        o.voucher_code,
+        o.identity_confidence
       FROM offers o
       JOIN games g ON o.game_id = g.id
       JOIN merchants m ON o.merchant_id = m.id

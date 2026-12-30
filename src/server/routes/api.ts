@@ -895,7 +895,10 @@ export const apiRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =>
       rates: {
         type: 'object',
         additionalProperties: { type: 'number' }
-      }
+      },
+      isFallback: { type: 'boolean' },
+      lastFetchedAt: { type: ['string', 'null'] },
+      rateAgeHours: { type: ['number', 'null'] }
     }
   };
 
@@ -908,7 +911,10 @@ export const apiRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =>
   }, async () => {
     return {
       base: 'EUR',
-      rates: exchangeRateService.getRatesFromEur()
+      rates: exchangeRateService.getRatesFromEur(),
+      isFallback: exchangeRateService.isUsingFallbackRates(),
+      lastFetchedAt: exchangeRateService.getLastFetchedTimestamp(),
+      rateAgeHours: exchangeRateService.getRateAgeHours()
     };
   });
 
@@ -1222,12 +1228,16 @@ export const apiRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =>
         return flags ? String(flags) : '';
       };
 
-      const lines: string[] = [
-        'game_title,merchant_name,merchant_is_official,price_eur,msrp_eur,typical_sale_median_eur,atl_eur,atl_is_confirmed,risk_level,risk_score,risk_flags,is_anomaly,is_best_deal,last_observed_at'
-      ];
+      const extended = (request.query as any)?.extended === 'true' || (request.query as any)?.extended === true;
+      const baseHeader = 'game_title,merchant_name,merchant_is_official,price_eur,msrp_eur,typical_sale_median_eur,atl_eur,atl_is_confirmed,risk_level,risk_score,risk_flags,is_anomaly,is_best_deal,last_observed_at';
+      const headerLine = extended
+        ? `${baseHeader},edition_name,activation_platform,region_type,voucher_code,identity_confidence`
+        : baseHeader;
+
+      const lines: string[] = [headerLine];
 
       for (const r of rows) {
-        const line = [
+        const cols = [
           escapeCsvCell(r.game_title),
           escapeCsvCell(r.merchant_name),
           escapeCsvCell(Boolean(r.merchant_is_official)),
@@ -1242,8 +1252,17 @@ export const apiRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =>
           escapeCsvCell(Boolean(r.is_anomaly)),
           escapeCsvCell(Boolean(r.is_best_deal)),
           escapeCsvCell(r.last_observed_at || '')
-        ].join(',');
-        lines.push(line);
+        ];
+        if (extended) {
+          cols.push(
+            escapeCsvCell(r.edition_name || ''),
+            escapeCsvCell(r.activation_platform || ''),
+            escapeCsvCell(r.region_type || ''),
+            escapeCsvCell(r.voucher_code || ''),
+            escapeCsvCell(r.identity_confidence || '')
+          );
+        }
+        lines.push(cols.join(','));
       }
 
       const csvOutput = lines.join('\r\n') + '\r\n';

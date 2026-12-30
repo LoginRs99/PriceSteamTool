@@ -427,6 +427,80 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
       return resultMap;
     });
   }
+
+  /**
+   * Fetches full per-shop offers via ITAD games/prices/v3 (up to 200 UUIDs per POST, explicit vouchers flag).
+   * Returns richer multi-store offers with explicit DRM, voucher code, and deal URL.
+   */
+  public async fetchBatchPricesV3(
+    itadIds: string[],
+    itadIdToAppId: Map<string, number>,
+    options?: { vouchers?: boolean }
+  ): Promise<Map<number, NormalizedSourceOffer[]>> {
+    return this.queue.enqueue(async () => {
+      const resultMap = new Map<number, NormalizedSourceOffer[]>();
+      const validIds = itadIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+      if (validIds.length === 0 || !config.itadApiKey) return resultMap;
+
+      const country = normalizeItadCountry(config.preferredCountry);
+      const includeVouchers = options?.vouchers !== false;
+      const url = `https://api.isthereanydeal.com/games/prices/v3?key=${config.itadApiKey}&country=${country}&vouchers=${includeVouchers ? 'true' : 'false'}`;
+
+      const response: any = await safeFetchJson(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validIds),
+      });
+
+      if (!Array.isArray(response)) return resultMap;
+
+      for (const entry of response) {
+        const steamAppId = itadIdToAppId.get(entry?.id);
+        if (!steamAppId || !Array.isArray(entry?.deals)) continue;
+
+        const offers: NormalizedSourceOffer[] = [];
+        for (const deal of entry.deals) {
+          if (deal?.price?.amount === undefined) continue;
+          const currency = deal.price.currency || 'EUR';
+          const rawPrice = Number(deal.price.amount);
+          const rawOriginalPrice = deal.regular?.amount !== undefined ? Number(deal.regular.amount) : undefined;
+          const shopName = deal.shop?.name || 'Store';
+          const shopCode = shopName.toLowerCase().replace(/[^a-z0-9]+/g, '');
+          const drms = Array.isArray(deal.drm)
+            ? deal.drm.map((d: any) => typeof d === 'string' ? d : d?.name || '').filter(Boolean)
+            : [];
+          const { productTypeRaw, isOfficial } = parseItadProductAndOfficial(shopName, drms);
+          const platformNorm = normalizeActivationPlatform(drms.join(', '), null, shopName, 'itad');
+
+          offers.push({
+            merchantCode: shopCode || 'itad-store',
+            merchantName: shopName,
+            isOfficial,
+            productTypeRaw,
+            regionRaw: 'GLOBAL',
+            priceEur: convertToEur(rawPrice, currency),
+            originalPriceEur: rawOriginalPrice !== undefined ? convertToEur(rawOriginalPrice, deal.regular?.currency || currency) : undefined,
+            rawPrice,
+            rawCurrency: currency,
+            rawOriginalPrice,
+            voucherCode: deal.voucher || undefined,
+            dealUrl: deal.url || `https://isthereanydeal.com/game/${entry.id}/info/`,
+            editionName: 'Standard Edition',
+            editionKey: 'standard',
+            identityConfidence: 'CONFIDENT',
+            activationPlatform: platformNorm.platform,
+            rawPayload: deal,
+          });
+        }
+
+        if (offers.length > 0) {
+          resultMap.set(steamAppId, offers);
+        }
+      }
+
+      return resultMap;
+    });
+  }
 }
 
 export const itadAdapter = new ItadSourceAdapter();

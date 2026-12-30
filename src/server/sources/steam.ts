@@ -538,6 +538,88 @@ export class SteamSourceAdapter implements PriceSourceAdapter {
     });
   }
 
+  /**
+   * Batched official Steam pricing via keyless IStoreBrowseService/GetItems/v1 (country_code: HU).
+   * Dramatically reduces appdetails 429 rate-limit pressure for large wishlists.
+   */
+  public async fetchBatchPrices(
+    games: { steamAppId: number; title: string; itadId?: string }[],
+    onProgress?: (processed: number, total: number, action?: string) => void
+  ): Promise<Map<number, NormalizedSourceOffer[]>> {
+    const resultMap = new Map<number, NormalizedSourceOffer[]>();
+    const validGames = games.filter(g => g.steamAppId && g.steamAppId > 0);
+    if (validGames.length === 0) return resultMap;
+
+    const cc = config.preferredCountry.toUpperCase();
+    const regionRaw = cc;
+    const chunkSize = 50;
+
+    for (let i = 0; i < validGames.length; i += chunkSize) {
+      if (this.isCancelled) break;
+      const chunk = validGames.slice(i, i + chunkSize);
+      const inputJson = JSON.stringify({
+        ids: chunk.map(g => ({ appid: g.steamAppId })),
+        context: { country_code: cc, language: 'english' },
+        data_request: { include_all_purchase_options: true },
+      });
+      const url = `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(inputJson)}`;
+
+      await this.queue.enqueue(async () => {
+        const res: any = await safeFetchJson(url, { headers: STEAM_STORE_HEADERS }, 15000);
+        const items = res?.response?.store_items;
+        if (!Array.isArray(items)) return;
+
+        for (const item of items) {
+          const appId = Number(item?.appid);
+          if (!appId || Number.isNaN(appId)) continue;
+          const opt = item?.best_purchase_option;
+          if (!opt) continue;
+
+          const finalCents = opt.final_price_in_cents !== undefined ? Number(opt.final_price_in_cents) : NaN;
+          if (Number.isNaN(finalCents) || finalCents < 0) continue;
+
+          const origCents = opt.original_price_in_cents !== undefined ? Number(opt.original_price_in_cents) : finalCents;
+          const formatted = String(opt.formatted_final_price || '');
+          let rawCurrency = 'EUR';
+          if (formatted.includes('$')) rawCurrency = 'USD';
+          else if (formatted.includes('£')) rawCurrency = 'GBP';
+          else if (/ft|huf/i.test(formatted)) rawCurrency = 'HUF';
+
+          const rawPrice = finalCents / 100;
+          const rawOriginalPrice = origCents / 100;
+          const priceEur = convertToEur(rawPrice, rawCurrency);
+          const originalPriceEur = rawOriginalPrice > 0 ? convertToEur(rawOriginalPrice, rawCurrency) : undefined;
+          if (rawPrice > 0 && priceEur === 0) continue;
+
+          resultMap.set(appId, [{
+            merchantCode: 'steam',
+            merchantName: 'Steam Store',
+            isOfficial: true,
+            productTypeRaw: 'DIRECT_PURCHASE',
+            regionRaw,
+            priceEur,
+            originalPriceEur,
+            rawPrice,
+            rawCurrency,
+            rawOriginalPrice,
+            dealUrl: `https://store.steampowered.com/app/${appId}/`,
+            editionName: 'Standard Edition',
+            editionKey: 'standard',
+            identityConfidence: 'CONFIDENT',
+            activationPlatform: 'steam',
+            rawPayload: item,
+          }]);
+        }
+      });
+
+      if (onProgress) {
+        onProgress(Math.min(i + chunk.length, validGames.length), validGames.length);
+      }
+    }
+
+    return resultMap;
+  }
+
   public clearQueue(): void {
     this.isCancelled = true;
     this.queue.clear();
