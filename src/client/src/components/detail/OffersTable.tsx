@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Offer } from '../../types.js';
-import { isRecordDropEvent } from '../../utils/priceEvents.js';
+import { isRecordDropEvent, formatObservedAgo } from '../../utils/priceEvents.js';
 import { 
   ShieldCheck, 
   AlertTriangle, 
@@ -198,7 +198,20 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--dim-2)' }}>
                         {offer.regionType}
+                        {offer.activationPlatform && offer.activationPlatform !== 'steam' ? ` • ${offer.activationPlatform.toUpperCase()}` : ''}
                       </div>
+                      {(offer.editionKey && offer.editionKey !== 'standard') || offer.identityConfidence === 'AMBIGUOUS' ? (
+                        <div
+                          style={{
+                            fontSize: 10,
+                            marginTop: 2,
+                            color: offer.identityConfidence === 'AMBIGUOUS' ? '#fbbf24' : 'var(--dim)',
+                          }}
+                          title={offer.identityConfidence === 'AMBIGUOUS' ? 'Edition or package identity is unverified by upstream source' : undefined}
+                        >
+                          {offer.editionName || offer.editionKey}
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -250,7 +263,7 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                             type="button"
                             onClick={() => onCopyVoucher(offer.id, offer.voucherCode!)}
                             className="voucher-copy-btn"
-                            title="Click to copy voucher code to clipboard"
+                            title={offer.voucherTerms ? `Click to copy voucher code (${offer.voucherTerms})` : 'Click to copy voucher code to clipboard'}
                             style={{
                               background: copiedVoucherId === offer.id ? 'rgba(16, 185, 129, 0.25)' : 'rgba(16, 185, 129, 0.12)',
                               border: '1px dashed #10b981',
@@ -278,6 +291,11 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                               </>
                             )}
                           </button>
+                          {offer.voucherTerms && (
+                            <div style={{ fontSize: 10, color: 'var(--dim-2)', marginTop: 2 }}>
+                              {offer.voucherTerms}
+                            </div>
+                          )}
                         </div>
                       )}
                     </td>
@@ -299,6 +317,14 @@ export const OffersTable: React.FC<OffersTableProps> = ({
                           </span>
                         ))}
                       </div>
+                      {formatObservedAgo(offer.lastObservedAt || offer.fetchedAt) && (
+                        <div
+                          style={{ fontSize: 10, color: 'var(--dim-2)', marginTop: 4 }}
+                          title={`Last observed: ${new Date(offer.lastObservedAt || offer.fetchedAt).toLocaleString()}`}
+                        >
+                          Updated {formatObservedAgo(offer.lastObservedAt || offer.fetchedAt)}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

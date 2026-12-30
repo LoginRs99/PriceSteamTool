@@ -5,6 +5,7 @@ import { TickerFlag } from './TickerFlag.js';
 import { GameImage } from './GameImage.js';
 import { ShieldCheck, ChevronRight, RefreshCw } from 'lucide-react';
 import { formatDropTimeAgo } from './GameCard.js';
+import { formatObservedAgo } from '../utils/priceEvents.js';
 import { getSteamReviewSentiment } from '../utils/steamMeta.js';
 import { useCurrency } from '../context/CurrencyContext.js';
 
@@ -276,6 +277,15 @@ const CompactRowComponent: React.FC<CompactRowProps> = ({
               title="Price was fetched in a previous sync and may have changed"
             >
               Stale
+            </span>
+          )}
+          {formatObservedAgo(game.bestLastObservedAt) && (
+            <span
+              className="observed-ago-label"
+              style={{ fontSize: 10, color: 'var(--dim-2)', marginLeft: 4 }}
+              title={`Last observed: ${new Date(game.bestLastObservedAt!).toLocaleString()}`}
+            >
+              {formatObservedAgo(game.bestLastObservedAt)}
             </span>
           )}
         </div>

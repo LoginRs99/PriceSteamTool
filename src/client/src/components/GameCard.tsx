@@ -568,7 +568,7 @@ const GameCardComponent: React.FC<GameCardProps> = ({ game, onClick, onSelect, o
 
             <span 
               className={`merchant-tag ${game.bestMerchantIsOfficial ? 'official' : 'keyshop'}`} 
-              title={`${game.bestMerchantIsOfficial ? 'Official Retailer (Guaranteed final price)' : 'Keyshop marketplace (Listing price; checkout payment fees may apply)'}: ${game.bestMerchantName || 'Steam Store'}`}
+              title={`${game.bestMerchantIsOfficial ? 'Official Retailer (Guaranteed final price)' : 'Keyshop marketplace (Listing price; checkout payment fees may apply)'}: ${game.bestMerchantName || 'Steam Store'}${game.bestRegionType ? ` • ${game.bestRegionType}` : ''}${game.bestLastObservedAt ? ` • Observed ${new Date(game.bestLastObservedAt).toLocaleString()}` : ''}`}
             >
               {game.bestMerchantIsOfficial && <ShieldCheck size={11} color="#10b981" style={{ display: 'inline', marginRight: 3, verticalAlign: 'middle' }} />}
               {game.bestMerchantName || 'Steam'}
