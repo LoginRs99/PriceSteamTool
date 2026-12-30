@@ -221,7 +221,7 @@ export const offerRepo = {
       const rawCurr = data.rawCurrency || 'EUR';
       const obsSourceCode = data.sourceCode || 'steam';
       const fxRate = exchangeRateService.getRateToEur(rawCurr) || 1.0;
-      const fxRateTimestamp = exchangeRateService.getLastUpdatedTimestamp();
+      const fxRateTimestamp = exchangeRateService.getLastFetchedTimestamp();
 
       prepareStmt(`
         INSERT INTO source_observations (
@@ -739,8 +739,8 @@ export const offerRepo = {
         };
         const dealCalc = calculateDealScore(dealCalcInput);
 
-        const fxRate = active.rawPrice && active.rawPrice > 0 
-          ? Math.round((active.priceEur / active.rawPrice) * 10000) / 10000 
+        const histFxRate = active.rawCurrency && active.rawCurrency.toUpperCase() !== 'EUR'
+          ? (exchangeRateService.getRateToEur(active.rawCurrency) || 1.0)
           : 1.0;
 
         prepareStmt(`
@@ -758,7 +758,7 @@ export const offerRepo = {
           active.priceEur, 
           active.rawPrice !== undefined ? active.rawPrice : null, 
           active.rawCurrency || 'EUR', 
-          fxRate, 
+          histFxRate, 
           active.discountPercent, 
           resolvedPriceEvent, 
           dealCalc.score, 

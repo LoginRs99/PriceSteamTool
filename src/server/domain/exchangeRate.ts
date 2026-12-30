@@ -108,10 +108,33 @@ export class ExchangeRateService {
   }
 
   /**
+   * Returns whether the service is currently using static fallback FX rates.
+   */
+  public isUsingFallbackRates(): boolean {
+    return this.lastFetched === 0;
+  }
+
+  /**
+   * Returns the ISO timestamp of the live exchange rate snapshot, or null if using static fallbacks.
+   */
+  public getLastFetchedTimestamp(): string | null {
+    return this.lastFetched > 0 ? new Date(this.lastFetched).toISOString() : null;
+  }
+
+  /**
    * Returns the ISO timestamp of the current exchange rate snapshot.
+   * Preserved for backwards compatibility; prefer getLastFetchedTimestamp() / isUsingFallbackRates().
    */
   public getLastUpdatedTimestamp(): string {
     return this.lastFetched > 0 ? new Date(this.lastFetched).toISOString() : new Date().toISOString();
+  }
+
+  /**
+   * Returns age in hours of the live exchange rate snapshot, or null if using static fallbacks.
+   */
+  public getRateAgeHours(): number | null {
+    if (this.lastFetched === 0) return null;
+    return Math.round(((Date.now() - this.lastFetched) / (1000 * 60 * 60)) * 10) / 10;
   }
 
   /**
