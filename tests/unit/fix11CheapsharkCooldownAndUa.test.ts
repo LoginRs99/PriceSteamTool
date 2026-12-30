@@ -6,14 +6,23 @@ import { circuitBreakers } from '../../src/server/sync/circuitBreaker.js';
 describe('Fix 11: CheapShark shared cooldown during inline 429 retry & configurable User-Agent', () => {
   const originalFetch = global.fetch;
   const originalUa = process.env.USER_AGENT;
+  const origInterval = (cheapsharkAdapter as any).queue.minIntervalMs;
+  const origJitter = (cheapsharkAdapter as any).queue.jitterMs;
 
   beforeEach(() => {
     circuitBreakers.resetAll();
-    cheapsharkAdapter.clearQueue();
+    (cheapsharkAdapter as any).queue.reset();
+    (cheapsharkAdapter as any).queue.minIntervalMs = 0;
+    (cheapsharkAdapter as any).queue.jitterMs = 0;
+    (cheapsharkAdapter as any).storesMap.clear();
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
+    (cheapsharkAdapter as any).queue.reset();
+    (cheapsharkAdapter as any).queue.minIntervalMs = origInterval;
+    (cheapsharkAdapter as any).queue.jitterMs = origJitter;
+    (cheapsharkAdapter as any).storesMap.clear();
     if (originalUa === undefined) delete process.env.USER_AGENT;
     else process.env.USER_AGENT = originalUa;
     circuitBreakers.resetAll();

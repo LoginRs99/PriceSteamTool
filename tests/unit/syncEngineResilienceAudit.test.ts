@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { circuitBreakers, CircuitBreakerRegistry } from '../../src/server/sync/circuitBreaker.js';
 import { PacedSourceQueue } from '../../src/server/sync/rateLimiter.js';
 import { safeFetchJson } from '../../src/server/sources/base.js';
@@ -9,11 +9,18 @@ import { syncOrchestrator } from '../../src/server/sync/orchestrator.js';
 import { syncRunRepo } from '../../src/server/db/repositories/syncRun.js';
 
 describe('Sync Engine & API Resilience Audit Suite', () => {
+  const originalFetch = global.fetch;
+
   beforeEach(() => {
     for (const source of ['steam', 'itad', 'cheapshark', 'ggdeals', 'nexarda', 'superduperbundle'] as const) {
       circuitBreakers.reset(source);
       circuitBreakers.clearCooldown(source);
     }
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
   });
 
   describe('1. Circuit Breaker Failure & Rate Limit Count Decay', () => {

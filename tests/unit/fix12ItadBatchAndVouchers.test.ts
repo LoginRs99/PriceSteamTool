@@ -6,15 +6,24 @@ import { circuitBreakers } from '../../src/server/sync/circuitBreaker.js';
 describe('Fix 12: ITAD overview/v2 uses 200-ID chunks and explicit vouchers param', () => {
   const originalFetch = global.fetch;
   const origKey = config.itadApiKey;
+  const origInterval = (itadAdapter as any).queue.minIntervalMs;
+  const origJitter = (itadAdapter as any).queue.jitterMs;
 
   beforeEach(() => {
     config.itadApiKey = 'test-key';
     circuitBreakers.resetAll();
+    (itadAdapter as any).queue.reset();
+    (itadAdapter as any).queue.minIntervalMs = 0;
+    (itadAdapter as any).queue.jitterMs = 0;
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
     config.itadApiKey = origKey;
+    (itadAdapter as any).queue.reset();
+    (itadAdapter as any).queue.minIntervalMs = origInterval;
+    (itadAdapter as any).queue.jitterMs = origJitter;
+    circuitBreakers.resetAll();
     vi.restoreAllMocks();
   });
 

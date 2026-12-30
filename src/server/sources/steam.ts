@@ -550,6 +550,7 @@ export class SteamSourceAdapter implements PriceSourceAdapter {
     const validGames = games.filter(g => g.steamAppId && g.steamAppId > 0);
     if (validGames.length === 0) return resultMap;
 
+    this.isCancelled = false;
     const cc = config.preferredCountry.toUpperCase();
     const regionRaw = cc;
     const chunkSize = 50;

@@ -26,9 +26,19 @@ function resetDatabase() {
 describe('Step C: Steam batch GetItems/v1, ITAD prices/v3, FX status API, extended CSV export', () => {
   const originalFetch = global.fetch;
   const origItadKey = config.itadApiKey;
+  const origSteamInterval = (steamAdapter as any).queue.minIntervalMs;
+  const origSteamJitter = (steamAdapter as any).queue.jitterMs;
+  const origItadInterval = (itadAdapter as any).queue.minIntervalMs;
+  const origItadJitter = (itadAdapter as any).queue.jitterMs;
 
   beforeEach(() => {
     circuitBreakers.resetAll();
+    (steamAdapter as any).queue.reset();
+    (steamAdapter as any).queue.minIntervalMs = 0;
+    (steamAdapter as any).queue.jitterMs = 0;
+    (itadAdapter as any).queue.reset();
+    (itadAdapter as any).queue.minIntervalMs = 0;
+    (itadAdapter as any).queue.jitterMs = 0;
     exchangeRateService.resetRates();
     resetDatabase();
   });
@@ -36,6 +46,12 @@ describe('Step C: Steam batch GetItems/v1, ITAD prices/v3, FX status API, extend
   afterEach(() => {
     global.fetch = originalFetch;
     config.itadApiKey = origItadKey;
+    (steamAdapter as any).queue.reset();
+    (steamAdapter as any).queue.minIntervalMs = origSteamInterval;
+    (steamAdapter as any).queue.jitterMs = origSteamJitter;
+    (itadAdapter as any).queue.reset();
+    (itadAdapter as any).queue.minIntervalMs = origItadInterval;
+    (itadAdapter as any).queue.jitterMs = origItadJitter;
     exchangeRateService.resetRates();
     vi.restoreAllMocks();
   });

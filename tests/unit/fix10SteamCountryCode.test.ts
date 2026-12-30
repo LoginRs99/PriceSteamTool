@@ -1,14 +1,28 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { steamAdapter } from '../../src/server/sources/steam.js';
 import { config } from '../../src/server/config/index.js';
 import { circuitBreakers } from '../../src/server/sync/circuitBreaker.js';
 
 describe('Fix 10: Steam adapter passes preferred country (HU) on wishlistdata and tags direct store region', () => {
   const originalFetch = global.fetch;
+  const origInterval = (steamAdapter as any).queue.minIntervalMs;
+  const origJitter = (steamAdapter as any).queue.jitterMs;
+  const origPageDelay = steamAdapter.pageDelayFloorMs;
+
+  beforeEach(() => {
+    circuitBreakers.resetAll();
+    (steamAdapter as any).queue.reset();
+    (steamAdapter as any).queue.minIntervalMs = 0;
+    (steamAdapter as any).queue.jitterMs = 0;
+    steamAdapter.pageDelayFloorMs = 0;
+  });
 
   afterEach(() => {
     global.fetch = originalFetch;
-    steamAdapter.clearQueue();
+    (steamAdapter as any).queue.reset();
+    (steamAdapter as any).queue.minIntervalMs = origInterval;
+    (steamAdapter as any).queue.jitterMs = origJitter;
+    steamAdapter.pageDelayFloorMs = origPageDelay;
     circuitBreakers.resetAll();
     vi.restoreAllMocks();
   });

@@ -38,8 +38,9 @@ describe('Task 21: safeFetchJson backoff & sleep hygiene', () => {
   });
 
   afterEach(() => {
-    global.fetch = origFetch;
+    vi.restoreAllMocks();
     vi.useRealTimers();
+    global.fetch = origFetch;
   });
 
   it('sleeps baseDelay (500 + jitter) on attempt 1 and (1500 + jitter) on attempt 2 for transient !response.ok (e.g. 503), and does NOT sleep after attempt 3', async () => {
