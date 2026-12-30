@@ -154,7 +154,7 @@ export class SteamSourceAdapter implements PriceSourceAdapter {
               await new Promise(r => setTimeout(r, delayMs));
             }
           }
-          const url = `https://store.steampowered.com/wishlist/${targetPath}/wishlistdata/?p=${page}`;
+          const url = `https://store.steampowered.com/wishlist/${targetPath}/wishlistdata/?p=${page}&cc=${config.preferredCountry.toLowerCase()}`;
           let data: any = null;
           try {
             requestsMade++;
@@ -486,7 +486,7 @@ export class SteamSourceAdapter implements PriceSourceAdapter {
       merchantName: 'Steam Store',
       isOfficial: true,
       productTypeRaw: 'DIRECT_PURCHASE',
-      regionRaw: 'GLOBAL',
+      regionRaw: config.preferredCountry.toUpperCase(),
       priceEur: details.currentPriceEur,
       originalPriceEur: details.basePriceEur,
       rawPrice: details.rawPrice,
