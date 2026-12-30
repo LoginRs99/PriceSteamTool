@@ -3,7 +3,7 @@
 > **Personal self-hosted, cache-first game deal tracker and price intelligence engine designed to track 2,000+ Steam Wishlist games reliably without aggressive scraping or IP bans.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](https://opensource.org/license/mit)
-[![Version](https://img.shields.io/badge/Version-2.10.2-blue.svg)](./package.json)
+[![Version](https://img.shields.io/badge/Version-2.12.0-blue.svg)](./package.json)
 [![Tests](https://img.shields.io/badge/Tests-Vitest%20suite-emerald.svg)](./tests)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20x86--64-slate.svg)]()
 
@@ -22,7 +22,7 @@ It solves the challenge of monitoring large wishlists (2,000+ games) with a **re
 ### 1. Multi-Source Aggregation & Respectful Pacing
 * **Steam Wishlist Ingestion**: Fast paginated batch import using Steam64 ID or Custom Profile URL (Pacing: 2000ms delay, 250ms jitter).
 * **IsThereAnyDeal (ITAD v2/v3)**: Primary batch aggregator covering 40+ official stores (Steam, Humble, Fanatical, GOG, GMG, Gamesplanet, WinGameStore, etc.) with verified historical records (Pacing: 1000ms delay, 200ms jitter, chunk-isolated error resilience).
-* **CheapShark True Multi-AppID Batching**: Public batch API covering 25+ official retailers (Steam, Green Man Gaming, Fanatical, GOG, Epic Games, GameBillet, etc.) without requiring an API key. Bundles **25 Steam App IDs per comma-separated request** (`/api/1.0/deals?steamAppID=id1,id2,...&pageSize=60`), handles pagination up to 3 pages, enriches Metacritic scores and review links, and gracefully re-enqueues on 429 backoff (Pacing: 1500ms delay, 250ms jitter).
+* **CheapShark True Multi-AppID Batching**: Public batch API covering 25+ official retailers (Steam, Green Man Gaming, Fanatical, GOG, Epic Games, GameBillet, etc.) without requiring an API key. Bundles **25 Steam App IDs per comma-separated request** (`/api/1.0/deals?steamAppID=id1,id2,...&pageSize=60`), handles pagination up to 3 pages, enriches Metacritic scores and review links, shares cooldown via circuit breaker on 429 inline backoff, caps Cloudflare `Retry-After` at 300s, and supports configurable `USER_AGENT` (Pacing: 1500ms delay, 250ms jitter).
 * **GG.deals**: Direct official retail and marketplace cross-verification with intra-source family conflict detection (`SOURCE_FAMILY_CONFLICT`, $\ge 2.0\times$) and `OVER_MSRP` detection (Pacing: 1500ms delay, 300ms jitter).
 * **NEXARDA™ API v3**: Multi-retailer price aggregator adapter covering 20+ verified official and marketplace stores (CDKeys, Instant Gaming, Eneba, Kinguin, Gamivo, Steam, Green Man Gaming, Fanatical, etc.) via public REST API (`/api/v3/find` and `/api/v3/search`) with automatic voucher code extraction, currency normalization, polite pacing (`NEXARDA_DELAY_MS=500`), strict Retry-After compliance honoring 300s, 600s, and 1200s+ rate limit cooldowns, and automatic 404 missing-game invalidation to avoid repeat query spam.
 * **SuperDuperBundle API v1**: High-speed secondary aggregator querying `/api/v1/lookup` in 50-game batches with direct Steam App ID resolution, store mapping, voucher codes, circuit breaker protection, and batch resilience (`SUPERDUPERBUNDLE_DELAY_MS=1000`, `SUPERDUPERBUNDLE_API_KEY`).
@@ -49,7 +49,7 @@ It solves the challenge of monitoring large wishlists (2,000+ games) with a **re
   * **Provisional Cap**: Capped at 40 (no history), 65 (some history), or 80/85 (deep discount $\ge 60\%$) when $<5$ samples are recorded.
   * **Stale History Cap**: Capped at 60 when observations are $>90$ days old.
   * **Score 100 Reservation**: Capped at 99 unless the price beats the confirmed ATL by $\ge 5\%$.
-* **Best Deals Dashboard**: Top deals carousel ranked by Deal Score with aligned tier badges (`Exceptional` $\ge 80$, `Great` $\ge 60$, `Fair` $\ge 40$, `Weak` $< 40$).
+* **Best Deals Dashboard**: Top deals carousel ranked by Shopping / Opportunity Score with aligned tier badges (`Exceptional` $\ge 80$, `Great` $\ge 70$, `Good` $\ge 60$, `Fair` $\ge 40$, `Weak` $< 40$).
 * **Wishlist Statistics**: Live overview of total games, active discounts, confirmed all-time lows, active pricing errors, and average savings.
 * **Smart Filter Bar & Quick Filters**: Multi-buyer filters including Metacritic Score slider, Steam User Review sentiment threshold (70%+, 80%+, 90%+), Below Typical Sale (IQR median discount), Buy Recommendation (`BUY`/`STRONG BUY`), Target Reached, Major Deals, Confirmed ATL, Trusted Stores Only, Active Anomalies, Maximum Price, and Family Shared exclusions.
 
@@ -192,10 +192,10 @@ Pricetool does not require, store, or automate Steam account credentials, sessio
 
 Comprehensive architectural, operational, and user documentation is maintained in [`docs/`](./docs/):
 * [`docs/README.md`](./docs/README.md) — Master documentation hub and sitemap.
-* [`docs/architecture.md`](./docs/architecture.md) — Master technical specification, engines, and architecture (v2.10.2).
-* [`docs/project-logs.md`](./docs/project-logs.md) — Complete release history, migrations 001–038, ADR-001–013, and incident post-mortems.
+* [`docs/architecture.md`](./docs/architecture.md) — Master technical specification, engines, and architecture (v2.12.0).
+* [`docs/project-logs.md`](./docs/project-logs.md) — Release history, migrations 001–041, ADR-001–013, and incident post-mortems.
 * [`docs/ideas-and-roadmap.md`](./docs/ideas-and-roadmap.md) — Comprehensive innovation backlog (ML forecasting, budget cart optimizer, bundles).
-* [`docs/data-model.md`](./docs/data-model.md) — Database schema (all 16 tables, migrations 001–038), entity relations, and index designs.
+* [`docs/data-model.md`](./docs/data-model.md) — Database schema (all 16 tables, migrations 001–041), entity relations, and index designs.
 * [`docs/backup-restore.md`](./docs/backup-restore.md) — Online zero-downtime backup, integrity verification, retention rotation, disaster recovery, and historical repair tooling.
 * [`docs/sources.md`](./docs/sources.md) — Detailed adapter profiles, batching mechanisms, and rate limits.
 * [`docs/api-data-matrix.md`](./docs/api-data-matrix.md) — Exhaustive matrix of data fields, API filters, query parameters, and endpoints for all sources.
@@ -204,5 +204,4 @@ Comprehensive architectural, operational, and user documentation is maintained i
 * [`docs/development.md`](./docs/development.md) — Environment variables, local setup, testing, and Docker CI/CD.
 * [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Developer setup, coding standards, and pull request workflow.
 * [`SECURITY.md`](./SECURITY.md) — Vulnerability reporting policy and security disclosures.
-* [`GEMINI.md`](./GEMINI.md) — Antigravity agent working agreement.
 * [`CHANGELOG.md`](./CHANGELOG.md) — Complete release history and changes.

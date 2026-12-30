@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed & Hardened (Price Accuracy Audit)
+* **Platform, Edition & Peer Isolation**: Forwarded `activationPlatform` during sync ingestion (`orchestrator.ts`); filtered anomaly peer comparisons by `edition_key` and `activation_platform` (`offer.ts`); passed `gameTitle` to SuperDuperBundle edition parsing and stopped defaulting missing DRM to `'Steam'`.
+* **ATL & Backfill Integrity**: Prevented unconfirmed aggregator/keyshop lows from overwriting confirmed official ATLs (`game.ts`); required official or multi-source corroboration in startup `backfillDealScoreStats` (`core.ts`); guarded adapter ATL writes against corrupted/anomalous prices; passed batch-local peer context, keyshop ATL floor, actual FX rate, and explicit `activation_platform`/`region_type` in `seedPriceHistoryForGame`.
+* **FX, Discount & Free-Game Accuracy**: Exposed honest `isUsingFallbackRates()`, `getLastFetchedTimestamp()`, and `getRateAgeHours()` in `ExchangeRateService`; recorded actual snapshot `fx_rate` in `price_history`; added `game.base_price_eur` fallback for `discountPercent` when `originalPriceEur` is absent; prevented paid offers from winning `is_best_deal` on `is_free = 1` games; unified `getBestDeals()` freshness window to 72h and aligned bulk recompute `activation_platform = 'steam'` tie-breaker.
+* **Adapters & Sync Control**: Appended `cc=hu` on Steam `wishlistdata` and tagged direct Steam offers with preferred country region; persisted full Steam metadata (`isFree`, `basePriceEur`, `isDlc`, `releaseDate`, `title`) in `refreshGame()`; used `lowObj.price.currency` for ITAD `historicalLowEur`, bumped `overview/v2` chunks to 200 with explicit `vouchers=true`; aligned NEXARDA `fetchPricesForGame` signature and captured `voucherTerms` via `source_observations`; shared CheapShark cooldown during inline 429 retries and made `USER_AGENT` configurable; cleared `nexarda`/`superduperbundle` queues on `cancelSync()` and aligned retention fallback to `365` days.
+* **UI Transparency & Repo Hygiene**: Displayed observation timestamps, non-Steam platform labels, unverified/non-standard edition names, and voucher terms in `OffersTable`/`CompactListView`; aligned `README.md`, `docs/architecture.md`, and `docs/sources.md` with v2.12.0 & migrations 001–041; hardened `.gitignore` for `*.key`, `*.pem`, and `.env.*` (except `.env.example`).
+
 ## [2.12.0] - 2026-11-21
 
 ### Added & Improved

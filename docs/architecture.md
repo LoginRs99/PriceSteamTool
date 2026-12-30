@@ -1,6 +1,6 @@
 # System Architecture
 
-This document describes the design, component interactions, security posture, and technical choices for **Pricetool** (v2.10.2).
+This document describes the design, component interactions, security posture, and technical choices for **Pricetool** (v2.12.0).
 
 ---
 
@@ -61,7 +61,7 @@ The system is a self-hosted, cache-first game price tracking and aggregation ser
 │  ┌────────────────────────────────────────▼──────────────────────────────────────────┐ │
 │  │                         Persistent Store (SQLite 3 in WAL Mode)                   │ │
 │  │  /data/pricetool.db (WAL Journal, Busy Timeout 5000ms, Foreign Keys, Stmt Cache)   │ │
-│  │  16 Tables, Migrations 001–038, Automated Backups (/data/backups/)                 │ │
+│  │  16 Tables, Migrations 001–041, Automated Backups (/data/backups/)                 │ │
 │  └───────────────────────────────────────────────────────────────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```

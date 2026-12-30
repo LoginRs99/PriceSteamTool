@@ -1,6 +1,6 @@
 # Source Comparison & Integration Analysis
 
-This document provides a thorough technical analysis of each game price source, detailing its API capabilities, authentication, rate limits, batching mechanisms, regional support, historical low tracking, and integration strategy for **Pricetool** (v2.10.2).
+This document provides a thorough technical analysis of each game price source, detailing its API capabilities, authentication, rate limits, batching mechanisms, regional support, historical low tracking, and integration strategy for **Pricetool** (v2.12.0).
 
 ---
 
@@ -36,8 +36,8 @@ This document provides a thorough technical analysis of each game price source, 
 * **Canonical Role**: Primary aggregator for 40+ verified official stores (Steam, Humble Store, Fanatical, GOG, Green Man Gaming, Gamesplanet, WinGameStore, GameBillet, etc.).
 * **API Endpoints**:
   * Game ID Lookup: `GET https://api.isthereanydeal.com/games/lookup/v1?key={API_KEY}&appid={steamAppId}`
-  * Price Batch: `POST https://api.isthereanydeal.com/games/prices/v3?key={API_KEY}&country=HU` (Payload: array of ITAD game UUIDs, max 200 items per request).
-  * Overview Batch: `POST https://api.isthereanydeal.com/games/overview/v2?key={API_KEY}&country=HU` (Current best price + historical low across all shops in a single request).
+  * Price Batch: `POST https://api.isthereanydeal.com/games/prices/v3?key={API_KEY}&country=HU` (Payload: array of ITAD game UUIDs, max 200 items per request; optional upgrade from `games/overview/v2`).
+  * Overview Batch: `POST https://api.isthereanydeal.com/games/overview/v2?key={API_KEY}&country=HU&vouchers=true` (Current best price + historical low across all shops in a single request, 200 IDs/chunk).
   * History Lookup: `GET https://api.isthereanydeal.com/games/history/v2?key={API_KEY}&id={itadId}&country=HU&since={ISO8601}`
 * **Batch Efficiency**: 2,000+ games require only **~10–14 HTTP POST requests** to refresh all prices and historical lows.
 * **Pacing & Circuit Breaker**: `ITAD_DELAY_MS=1000` (jitter: 200ms). On 429 or 403, transitions to `BACKOFF` for 30s; trips to `PAUSED` after 3 consecutive failures.
