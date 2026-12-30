@@ -490,7 +490,7 @@ export const gameRepo = {
     source: string,
     options?: { isConfirmed?: boolean }
   ): void {
-    if (typeof priceEur !== 'number' || isNaN(priceEur) || priceEur <= 0) {
+    if (typeof priceEur !== 'number' || isNaN(priceEur) || priceEur <= 0.05) {
       return;
     }
     const isKeyshop = isKeyshopSourceStr(source);
@@ -505,7 +505,7 @@ export const gameRepo = {
           updated_at = datetime('now')
       WHERE id = ? AND (
         historical_low_eur IS NULL 
-        OR (? = 0 AND ? < historical_low_eur)
+        OR (? = 0 AND COALESCE(atl_is_confirmed, 0) = 0 AND ? < historical_low_eur)
         OR (? = 1 AND ? < historical_low_eur)
       )
     `).run(

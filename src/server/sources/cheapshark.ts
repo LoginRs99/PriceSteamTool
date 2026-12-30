@@ -4,6 +4,7 @@ import { safeFetchJson, type PriceSourceAdapter, type NormalizedSourceOffer } fr
 import { PacedSourceQueue } from '../sync/rateLimiter.js';
 import { circuitBreakers } from '../sync/circuitBreaker.js';
 import { convertToEur } from '../domain/normalizer.js';
+import { detectPricingError } from '../domain/pricingError/detector.js';
 import { normalizeEdition } from '../domain/edition.js';
 import { gameRepo } from '../db/index.js';
 import { logWarn } from '../utils/logger.js';
@@ -317,8 +318,18 @@ export class CheapSharkSourceAdapter implements PriceSourceAdapter {
               const histDate = cpe.date ? new Date(cpe.date * 1000).toISOString() : new Date().toISOString();
               
               const game = gameRepo.getBySteamAppId(steamAppId);
-              if (game) {
-                gameRepo.updateHistoricalLow(game.id, histEur, histDate, 'CheapShark');
+              if (game && histEur > 0.05) {
+                const evalRes = detectPricingError({
+                  priceEur: histEur,
+                  steamBasePriceEur: game.basePriceEur,
+                  confirmedAtlEur: game.historicalLowEur,
+                  atlIsConfirmed: game.atlIsConfirmed,
+                  typicalSaleMedianEur: game.typicalSaleMedianEur,
+                  isOfficialMerchant: false
+                });
+                if (!evalRes.isLikelyPricingError) {
+                  gameRepo.updateHistoricalLow(game.id, histEur, histDate, 'CheapShark');
+                }
               }
             }
           }

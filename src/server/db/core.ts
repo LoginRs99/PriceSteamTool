@@ -136,20 +136,23 @@ export function backfillDealScoreStats(): void {
   try {
     const db = getDb();
 
-    // Auto-heal any games where active valid offer beats historical_low_eur
+    // Auto-heal any games where a corroborated or official active valid offer beats historical_low_eur
     try {
       db.exec(`
         UPDATE games
         SET historical_low_eur = (
           SELECT MIN(o.price_eur)
           FROM offers o
-          WHERE o.game_id = games.id AND o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0
+          JOIN merchants m ON o.merchant_id = m.id
+          WHERE o.game_id = games.id AND o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0.05
+            AND (m.is_official = 1 OR (SELECT COUNT(DISTINCT so.source_code) FROM source_observations so WHERE so.offer_id = o.id) >= 2)
         ),
         atl_is_confirmed = (
           SELECT CASE WHEN m.is_official = 1 THEN 1 ELSE 0 END
           FROM offers o
           JOIN merchants m ON o.merchant_id = m.id
-          WHERE o.game_id = games.id AND o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0
+          WHERE o.game_id = games.id AND o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0.05
+            AND (m.is_official = 1 OR (SELECT COUNT(DISTINCT so.source_code) FROM source_observations so WHERE so.offer_id = o.id) >= 2)
           ORDER BY o.price_eur ASC, o.id ASC
           LIMIT 1
         ),
@@ -157,7 +160,8 @@ export function backfillDealScoreStats(): void {
           SELECT m.name
           FROM offers o
           JOIN merchants m ON o.merchant_id = m.id
-          WHERE o.game_id = games.id AND o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0
+          WHERE o.game_id = games.id AND o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0.05
+            AND (m.is_official = 1 OR (SELECT COUNT(DISTINCT so.source_code) FROM source_observations so WHERE so.offer_id = o.id) >= 2)
           ORDER BY o.price_eur ASC, o.id ASC
           LIMIT 1
         ), games.historical_low_source),
@@ -166,7 +170,9 @@ export function backfillDealScoreStats(): void {
           SELECT o.game_id
           FROM offers o
           JOIN games g ON g.id = o.game_id
-          WHERE o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0
+          JOIN merchants m ON o.merchant_id = m.id
+          WHERE o.is_valid = 1 AND o.is_likely_pricing_error = 0 AND o.price_eur > 0.05
+            AND (m.is_official = 1 OR (SELECT COUNT(DISTINCT so.source_code) FROM source_observations so WHERE so.offer_id = o.id) >= 2)
             AND g.historical_low_eur IS NOT NULL AND g.historical_low_eur > 0
           GROUP BY o.game_id
           HAVING MIN(o.price_eur) < g.historical_low_eur

@@ -4,6 +4,7 @@ import { safeFetchJson, type PriceSourceAdapter, type NormalizedSourceOffer } fr
 import { PacedSourceQueue } from '../sync/rateLimiter.js';
 import { gameRepo } from '../db/index.js';
 import { convertToEur } from '../domain/normalizer.js';
+import { detectPricingError } from '../domain/pricingError/detector.js';
 import { logWarn } from '../utils/logger.js';
 
 export const KNOWN_STEAM_KEY_SHOPS = [
@@ -366,8 +367,18 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
           const histPrice = convertToEur(rawHistPrice, histCurrency);
           const histDate = lowObj.timestamp || (lowObj.cut ? new Date().toISOString() : undefined);
           const game = gameRepo.getBySteamAppId(steamAppId);
-          if (game) {
-            gameRepo.updateHistoricalLow(game.id, histPrice, histDate || new Date().toISOString(), `ITAD (${lowObj.shop?.name || 'Store'})`);
+          if (game && histPrice > 0.05) {
+            const evalRes = detectPricingError({
+              priceEur: histPrice,
+              steamBasePriceEur: game.basePriceEur,
+              confirmedAtlEur: game.historicalLowEur,
+              atlIsConfirmed: game.atlIsConfirmed,
+              typicalSaleMedianEur: game.typicalSaleMedianEur,
+              isOfficialMerchant: false
+            });
+            if (!evalRes.isLikelyPricingError) {
+              gameRepo.updateHistoricalLow(game.id, histPrice, histDate || new Date().toISOString(), `ITAD (${lowObj.shop?.name || 'Store'})`);
+            }
           }
         }
 

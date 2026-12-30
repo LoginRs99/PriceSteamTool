@@ -6,7 +6,7 @@ import { PacedSourceQueue } from '../sync/rateLimiter.js';
 import { circuitBreakers } from '../sync/circuitBreaker.js';
 import { gameRepo } from '../db/index.js';
 import { convertToEur } from '../domain/normalizer.js';
-import { detectSourceFamilyConflict } from '../domain/pricingError/detector.js';
+import { detectPricingError, detectSourceFamilyConflict } from '../domain/pricingError/detector.js';
 
 export interface GGDealsPriceData {
   title: string;
@@ -113,7 +113,19 @@ export class GGDealsSourceAdapter implements PriceSourceAdapter {
             const rawHistRetail = parseFloat(data.prices.historicalRetail);
             if (!isNaN(rawHistRetail) && rawHistRetail > 0 && game) {
               const histRetail = convertToEur(rawHistRetail, curr);
-              gameRepo.updateHistoricalLow(game.id, histRetail, new Date().toISOString(), 'GG.deals (Official)');
+              if (histRetail > 0.05) {
+                const evalRes = detectPricingError({
+                  priceEur: histRetail,
+                  steamBasePriceEur: game.basePriceEur,
+                  confirmedAtlEur: game.historicalLowEur,
+                  atlIsConfirmed: game.atlIsConfirmed,
+                  typicalSaleMedianEur: game.typicalSaleMedianEur,
+                  isOfficialMerchant: false
+                });
+                if (!evalRes.isLikelyPricingError) {
+                  gameRepo.updateHistoricalLow(game.id, histRetail, new Date().toISOString(), 'GG.deals (Official)');
+                }
+              }
             }
           }
 
