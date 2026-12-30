@@ -10,6 +10,7 @@ import { calculateTypicalSalePrice, calculatePeriodLows } from '../../domain/pri
 import { isKeyshopSourceStr, isOfficialStoreSource } from '../../domain/priceIntelligence/types.js';
 import { FRESHNESS_WINDOW_MS, OFFER_MAX_AGE_DAYS } from '../../domain/constants.js';
 import { isPriceEqual, isPriceDifferent, EPSILON_EUR, isGameUnreleased, isGameDelisted } from '../../domain/normalizer.js';
+import { normalizeActivationPlatform } from '../../domain/platform.js';
 import { exchangeRateService } from '../../domain/exchangeRate.js';
 import type { 
   Game, 
@@ -1147,7 +1148,8 @@ export const offerRepo = {
       const gameRow = prepareStmt(`
         SELECT id, steam_app_id, title, slug, base_price_eur, historical_low_eur, 
                historical_low_date, historical_low_source, atl_is_confirmed, 
-               atl_is_single_source_low, is_dlc, is_free, created_at, updated_at
+               atl_is_single_source_low, typical_sale_median_eur, release_date,
+               is_dlc, is_free, created_at, updated_at
         FROM games WHERE id = ?
       `).get(gameId) as any;
 
@@ -1162,16 +1164,24 @@ export const offerRepo = {
       const insertHistStmt = prepareStmt(`
         INSERT INTO price_history (
           id, game_id, merchant_id, source_code, price_eur, raw_price, raw_currency,
-          fx_rate, discount_percent, price_event, is_pricing_error, edition_key, edition_name, identity_confidence, recorded_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 1.0, ?, ?, ?, 'standard', 'Standard Edition', 'CONFIDENT', ?)
+          fx_rate, discount_percent, price_event, is_pricing_error,
+          edition_key, edition_name, identity_confidence, activation_platform, region_type, recorded_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'standard', 'Standard Edition', 'CONFIDENT', ?, 'GLOBAL', ?)
       `);
 
       if (Array.isArray(historyPoints) && historyPoints.length > 0) {
-        for (const pt of historyPoints) {
+        // Pre-parse timestamps so historical points can corroborate each other within ±30 days
+        // instead of being falsely compared against today's live offers.
+        const parsedPts = historyPoints.map(p => ({
+          pt: p,
+          timeMs: Date.parse(p.timestamp)
+        }));
+
+        for (let i = 0; i < historyPoints.length; i++) {
+          const pt = historyPoints[i];
           if (typeof pt.priceEur !== 'number' || isNaN(pt.priceEur) || pt.priceEur <= 0) continue;
           const shopName = pt.shopName || 'Store';
           const shopCode = shopName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'store';
-          const sLower = shopName.toLowerCase();
           const isOfficialShop = !isKeyshopSourceStr(shopName);
           const merchant = merchantRepo.getOrCreate(shopCode, shopName, isOfficialShop);
 
@@ -1181,12 +1191,35 @@ export const offerRepo = {
           const disc = pt.discountPercent ? Math.round(pt.discountPercent) : 0;
           let priceEvent: PriceEventType = 'NEW_OFFER';
 
+          const rawCurr = pt.rawCurrency || 'EUR';
+          const fxRate = rawCurr.toUpperCase() !== 'EUR'
+            ? (exchangeRateService.getRateToEur(rawCurr) || 1.0)
+            : 1.0;
+          const platformNorm = normalizeActivationPlatform(null, null, shopName, 'itad');
+
+          const ptTimeMs = parsedPts[i].timeMs;
+          const batchPeers = Number.isNaN(ptTimeMs)
+            ? []
+            : parsedPts
+                .filter((other, idx) =>
+                  idx !== i &&
+                  other.pt.priceEur > 0 &&
+                  !Number.isNaN(other.timeMs) &&
+                  Math.abs(other.timeMs - ptTimeMs) <= 30 * 24 * 3600 * 1000
+                )
+                .map(other => other.pt.priceEur);
+
           const pricingEval = detectPricingError({
             priceEur: pt.priceEur,
             steamBasePriceEur: gameRow.base_price_eur ? Number(gameRow.base_price_eur) : undefined,
             claimedOriginalPriceEur: pt.regularPriceEur,
+            // Only enforce confirmed ATL floor on non-official/keyshop history points so
+            // backfill can discover legitimate new official record lows (e.g. Steam 90% off).
+            confirmedAtlEur: (!isOfficialShop && gameRow.historical_low_eur) ? Number(gameRow.historical_low_eur) : undefined,
+            atlIsConfirmed: gameRow.atl_is_confirmed !== null && gameRow.atl_is_confirmed !== undefined ? Boolean(gameRow.atl_is_confirmed) : undefined,
+            typicalSaleMedianEur: gameRow.typical_sale_median_eur ? Number(gameRow.typical_sale_median_eur) : undefined,
             isOfficialMerchant: isOfficialShop,
-            otherFreshPricesEur: []
+            otherFreshPricesEur: batchPeers
           });
 
           const isPricingError = pricingEval.isLikelyPricingError ? 1 : 0;
@@ -1201,10 +1234,12 @@ export const offerRepo = {
             'itad',
             pt.priceEur,
             pt.rawPrice !== undefined ? pt.rawPrice : null,
-            pt.rawCurrency || 'EUR',
+            rawCurr,
+            fxRate,
             disc,
             priceEvent,
             isPricingError,
+            platformNorm.platform,
             pt.timestamp
           );
         }
