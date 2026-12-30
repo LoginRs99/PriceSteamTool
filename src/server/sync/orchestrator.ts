@@ -927,8 +927,21 @@ export class SyncOrchestrator {
             offers = await steamAdapter.fetchPricesForGame(game.steamAppId);
             for (const offer of offers) {
               const details = offer.rawPayload;
-              if (details && (details.metacriticScore !== undefined || details.metacriticUrl)) {
+              if (details) {
+                const isTitlePlaceholder = game.title.startsWith('App ');
+                const hasValidNewTitle = details.title && !details.title.startsWith('App ');
+                const titleToUpdate = (isTitlePlaceholder && hasValidNewTitle) ? details.title : undefined;
+                if (titleToUpdate) {
+                  game.title = titleToUpdate;
+                }
                 gameRepo.updateMetadata(game.steamAppId, {
+                  title: titleToUpdate,
+                  headerImage: details.headerImage,
+                  capsuleImage: details.capsuleImage,
+                  releaseDate: details.releaseDate,
+                  isDlc: details.isDlc,
+                  isFree: details.isFree,
+                  basePriceEur: details.basePriceEur,
                   metacriticScore: details.metacriticScore,
                   metacriticUrl: details.metacriticUrl
                 });
