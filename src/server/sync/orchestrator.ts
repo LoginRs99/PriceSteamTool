@@ -154,6 +154,8 @@ export class SyncOrchestrator {
     itadAdapter.clearQueue();
     cheapsharkAdapter.clearQueue();
     ggdealsAdapter.clearQueue();
+    nexardaAdapter.clearQueue();
+    superDuperBundleAdapter.clearQueue();
     if (this.isRunning) {
       this.progress.status = 'CANCELLED';
       this.progress.currentAction = 'Synchronization cancelled by user.';
@@ -685,7 +687,7 @@ export class SyncOrchestrator {
 
       // Step 6: Cleanup Old Price History (Retention Policy) & Invalidate Expired Offers
       try {
-        const retentionDays = config.historyRetentionDays || 90;
+        const retentionDays = config.historyRetentionDays || 365;
         const purgeRes = offerRepo.purgeOldPriceHistory(retentionDays);
         if (purgeRes.deletedCount > 0) {
           logInfo(`[Cleanup] Purged ${purgeRes.deletedCount} old price history records (older than ${retentionDays} days).`);
