@@ -849,6 +849,7 @@ export class SyncOrchestrator {
       rawCurrency: rawOffer.rawCurrency,
       rawOriginalPrice: rawOffer.rawOriginalPrice,
       voucherCode: rawOffer.voucherCode,
+      voucherTerms: rawOffer.voucherTerms,
       dealUrl: rawOffer.dealUrl,
       isValid: true,
       sourceCode,
@@ -971,7 +972,7 @@ export class SyncOrchestrator {
           } else if (sourceCode === 'superduperbundle') {
             offers = await superDuperBundleAdapter.fetchPricesForGame(game.steamAppId, game.title);
           } else if (sourceCode === 'nexarda') {
-            offers = await nexardaAdapter.fetchPricesForGame(game.steamAppId, game.title, game.releaseDate);
+            offers = await nexardaAdapter.fetchPricesForGame(game.steamAppId, game.title, game.itadId || undefined, game.releaseDate);
           }
 
           for (const offer of offers) {

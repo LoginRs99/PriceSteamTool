@@ -88,7 +88,7 @@ export class SuperDuperBundleSourceAdapter implements PriceSourceAdapter {
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '');
 
-    const normProduct = normalizeProductType(offer.drm || 'Steam', offer.store_name || offer.store);
+    const normProduct = normalizeProductType(offer.drm || '', offer.store_name || offer.store);
     if (!normProduct.isValid) {
       return null;
     }
@@ -168,7 +168,7 @@ export class SuperDuperBundleSourceAdapter implements PriceSourceAdapter {
         const currency = gameResult.currency || 'USD';
 
         for (const rawOffer of rawOffers) {
-          const norm = this.normalizeOffer(rawOffer, dealPageUrl, currency);
+          const norm = this.normalizeOffer(rawOffer, dealPageUrl, currency, gameResult.name || gameTitle);
           if (norm) {
             offers.push(norm);
           }
@@ -279,7 +279,7 @@ export class SuperDuperBundleSourceAdapter implements PriceSourceAdapter {
                 const currency = item.currency || 'USD';
 
                 for (const rawOffer of rawOffers) {
-                  const norm = this.normalizeOffer(rawOffer, dealPageUrl, currency);
+                  const norm = this.normalizeOffer(rawOffer, dealPageUrl, currency, item.name);
                   if (norm) {
                     offers.push(norm);
                   }

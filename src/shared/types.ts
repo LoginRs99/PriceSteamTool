@@ -215,6 +215,7 @@ export interface Offer {
   rawOriginalPrice?: number;
   discountPercent?: number;
   voucherCode?: string;
+  voucherTerms?: string;
   dealUrl: string;
   isValid?: boolean;
   

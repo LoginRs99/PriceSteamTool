@@ -410,7 +410,7 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
             rawOriginalPrice: rawRegularPrice,
             voucherCode: item.current.voucher || undefined,
             dealUrl: item.current.url || `https://isthereanydeal.com/game/${itadId}/info/`,
-            historicalLowEur: lowObj?.price?.amount ? convertToEur(Number(lowObj.price.amount), itemCurrency) : undefined,
+            historicalLowEur: lowObj?.price?.amount ? convertToEur(Number(lowObj.price.amount), lowObj.price.currency || itemCurrency) : undefined,
             editionName: 'Standard Edition',
             editionKey: 'standard',
             identityConfidence: 'CONFIDENT',

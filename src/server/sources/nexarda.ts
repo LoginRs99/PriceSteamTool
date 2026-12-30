@@ -266,6 +266,9 @@ export class NexardaSourceAdapter implements PriceSourceAdapter {
       rawCurrency: 'EUR',
       rawOriginalPrice,
       voucherCode: item.coupon?.available && item.coupon.code ? item.coupon.code : undefined,
+      voucherTerms: item.coupon?.available
+        ? (item.coupon.terms?.trim() || (item.coupon.discount > 0 ? `${item.coupon.discount}% off with code` : undefined))
+        : undefined,
       dealUrl: item.url || fallbackUrl,
       productTypeRaw: 'STEAM_KEY',
       regionRaw: normRegion.regionCode,
@@ -283,6 +286,7 @@ export class NexardaSourceAdapter implements PriceSourceAdapter {
   public async fetchPricesForGame(
     steamAppId: number,
     gameTitle: string,
+    _itadId?: string,
     releaseDate?: string
   ): Promise<NormalizedSourceOffer[]> {
     if (!this.isEnabled()) {
@@ -405,7 +409,7 @@ export class NexardaSourceAdapter implements PriceSourceAdapter {
         }
       }
 
-      const offers = await this.fetchPricesForGame(g.steamAppId, g.title, g.releaseDate);
+      const offers = await this.fetchPricesForGame(g.steamAppId, g.title, g.itadId, g.releaseDate);
       if (offers.length > 0) {
         resultMap.set(g.steamAppId, offers);
       }

@@ -140,6 +140,7 @@ export const offerRepo = {
     rawOriginalPrice?: number;
     discountPercent?: number;
     voucherCode?: string;
+    voucherTerms?: string;
     dealUrl: string;
     isValid?: boolean;
     sourceCode?: SourceCode;
@@ -229,6 +230,7 @@ export const offerRepo = {
       const obsMeta = {
         dealUrl,
         voucherCode: data.voucherCode || null,
+        voucherTerms: data.voucherTerms || null,
         originalPriceEur: data.originalPriceEur || null,
         rawPrice: data.rawPrice !== undefined ? data.rawPrice : null,
         rawCurrency: data.rawCurrency || 'EUR',
@@ -824,8 +826,22 @@ export const offerRepo = {
     if (!r) return null;
 
     const sources = prepareStmt(`
-      SELECT source_code FROM source_observations WHERE offer_id = ?
-    `).all(id) as any[];
+      SELECT source_code, raw_data_json FROM source_observations WHERE offer_id = ?
+    `).all(id) as { source_code: string; raw_data_json?: string | null }[];
+
+    let voucherTerms: string | undefined;
+    if (r.voucher_code) {
+      for (const s of sources) {
+        if (!s.raw_data_json) continue;
+        try {
+          const meta = JSON.parse(s.raw_data_json);
+          if (meta?.voucherCode === r.voucher_code && meta?.voucherTerms) {
+            voucherTerms = String(meta.voucherTerms);
+            break;
+          }
+        } catch {}
+      }
+    }
 
     const isOfficial = Boolean(r.is_official);
     const isConfirmedAtl = r.atl_is_confirmed !== null && r.atl_is_confirmed !== undefined
@@ -894,6 +910,7 @@ export const offerRepo = {
       rawOriginalPrice: r.raw_original_price !== null && r.raw_original_price !== undefined ? Number(r.raw_original_price) : undefined,
       discountPercent: Number(r.discount_percent),
       voucherCode: r.voucher_code || undefined,
+      voucherTerms,
       dealUrl: r.deal_url,
       isBestDeal: Boolean(r.is_best_deal),
       isFresh,
@@ -943,12 +960,13 @@ export const offerRepo = {
 
     const offerIds = rows.map(r => r.id).filter(Boolean);
     const sourcesByOffer = new Map<string, SourceCode[]>();
+    const voucherTermsByOffer = new Map<string, { code?: string; terms: string }[]>();
 
     if (offerIds.length > 0) {
       const placeholders = offerIds.map(() => '?').join(',');
       const obsRows = prepareStmt(`
-        SELECT offer_id, source_code FROM source_observations WHERE offer_id IN (${placeholders})
-      `).all(...offerIds) as { offer_id: string; source_code: string }[];
+        SELECT offer_id, source_code, raw_data_json FROM source_observations WHERE offer_id IN (${placeholders})
+      `).all(...offerIds) as { offer_id: string; source_code: string; raw_data_json?: string | null }[];
 
       for (const obs of obsRows) {
         const list = sourcesByOffer.get(obs.offer_id);
@@ -956,6 +974,16 @@ export const offerRepo = {
           list.push(obs.source_code as SourceCode);
         } else {
           sourcesByOffer.set(obs.offer_id, [obs.source_code as SourceCode]);
+        }
+        if (obs.raw_data_json) {
+          try {
+            const meta = JSON.parse(obs.raw_data_json);
+            if (meta?.voucherTerms) {
+              const tList = voucherTermsByOffer.get(obs.offer_id) || [];
+              tList.push({ code: meta.voucherCode || undefined, terms: String(meta.voucherTerms) });
+              voucherTermsByOffer.set(obs.offer_id, tList);
+            }
+          } catch {}
         }
       }
     }
@@ -1032,6 +1060,9 @@ export const offerRepo = {
         rawOriginalPrice: r.raw_original_price !== null && r.raw_original_price !== undefined ? Number(r.raw_original_price) : undefined,
         discountPercent: Number(r.discount_percent),
         voucherCode: r.voucher_code || undefined,
+        voucherTerms: r.voucher_code
+          ? (voucherTermsByOffer.get(r.id)?.find(t => t.code === r.voucher_code)?.terms)
+          : undefined,
         dealUrl: r.deal_url,
         isBestDeal: Boolean(r.is_best_deal),
         isFresh,

@@ -13,6 +13,7 @@ export interface NormalizedSourceOffer {
   rawCurrency?: string;
   rawOriginalPrice?: number;
   voucherCode?: string;
+  voucherTerms?: string;
   dealUrl: string;
   historicalLowEur?: number;
   historicalLowDate?: string;
