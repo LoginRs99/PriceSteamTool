@@ -54,7 +54,6 @@
   --glow-atl: 0 0 12px rgba(245, 158, 11, 0.2);
 
   --transition-smooth: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -70,6 +69,10 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
@@ -475,14 +478,37 @@ h1, h2, h3, h4, h5, h6 {
   border-color: var(--accent-primary);
 }
 
+.search-input:focus-visible,
+.select-input:focus-visible {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+select option {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
 .filter-pills-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .pill-btn {
-  padding: 5px 12px;
+  padding: 5px 11px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
@@ -490,11 +516,12 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text-secondary);
   border: 1px solid var(--border-subtle);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .pill-btn:hover {
   background: var(--bg-surface-hover);
@@ -623,12 +650,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .game-card-body {
-  padding: 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   flex: 1;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .game-title {
@@ -1052,6 +1079,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   max-width: 800px;
   max-height: 90vh;
+  overscroll-behavior: contain;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
   display: flex;
@@ -1160,6 +1188,7 @@ h1, h2, h3, h4, h5, h6 {
 .offers-table td {
   padding: 12px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-variant-numeric: tabular-nums;
 }
 
 .offers-table tr:hover td {
@@ -1651,7 +1680,7 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: var(--radius-md);
   padding: 8px 14px;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   gap: 12px;
   content-visibility: auto;
   contain-intrinsic-size: auto 52px;
@@ -1697,6 +1726,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 28px;
   flex-shrink: 0;
   letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .compact-thumb {
