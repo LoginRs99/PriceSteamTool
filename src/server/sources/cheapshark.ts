@@ -217,11 +217,13 @@ export class CheapSharkSourceAdapter implements PriceSourceAdapter {
             if (attempt === 0 && !isLargeRetry) {
               const waitSec = Math.max(effectiveRetryAfterSec, 1);
               const sleepMs = process.env.NODE_ENV === 'test' ? 50 : (waitSec * 1000);
+              circuitBreakers.setCooldown('cheapshark', waitSec * 1000);
               logWarn(`[CheapShark] Rate limit (429) encountered. Backing off for ${waitSec}s before retrying chunk...`, {
                 chunkIndex,
                 retryAfterSec: waitSec
               });
               await new Promise(r => setTimeout(r, sleepMs));
+              circuitBreakers.clearCooldown('cheapshark');
               continue;
             }
 

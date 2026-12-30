@@ -107,7 +107,8 @@ export async function safeFetchJson<T>(
     try {
       const headers = new Headers(options.headers || {});
       if (!headers.has('User-Agent')) {
-        headers.set('User-Agent', 'Pricetool-SteamAggregator/1.0 (self-hosted; +https://github.com/pricetool)');
+        const defaultUa = process.env.USER_AGENT?.trim() || 'Pricetool-SteamAggregator/2.12 (self-hosted; +https://github.com/LoginRs99/PriceSteamTool)';
+        headers.set('User-Agent', defaultUa);
       }
       if (!headers.has('Accept')) {
         headers.set('Accept', 'application/json, text/plain, */*');
