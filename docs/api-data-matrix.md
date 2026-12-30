@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Official Public API** | Undocumented Web API | ✅ Yes (REST v2/v3) | ✅ Yes (REST v1.0) | ✅ Yes (REST v1) | ✅ Yes (REST v3) | ✅ Yes (REST v1) | ❌ No (Internal JSON) |
 | **API Key Required** | Optional (`STEAM_API_KEY`) | ✅ Yes (`ITAD_API_KEY`) | ❌ None required | ✅ Yes (`GGDEALS_API_KEY`) | ❌ None required | Optional (`X-API-Key`) | ❌ None (Requires Solver) |
-| **Batch Query Support** | Wishlist: 200 items/page | 150–200 games / request | 25 AppIDs / request | 100 AppIDs / request | Per-game find & search | 50 AppIDs / request | Per-game queue |
+| **Batch Query Support** | Wishlist: 200 items/page; `GetItems/v1`: 50 IDs/chunk | 200 games / request | 25 AppIDs / request | 100 AppIDs / request | Per-game find & search | 50 AppIDs / request | Per-game queue |
 | **Rate Limit / Pacing** | 2,000 ms (250 ms jitter) | 1,000 ms (200 ms jitter) | 1,500 ms (250 ms jitter) | 100 req/min (1,500 ms) | 500 ms (100 ms jitter) | 1,000 ms (200 ms jitter) | 2,500 ms (500 ms jitter) |
 | **Bot Protection / WAF** | IP Rate Limits | Cloudflare / Token | Standard User-Agent | Cloudflare / API Key | Standard / Retry-After | Quota headers | FlareSolverr/Byparr |
 | **Store Type Coverage** | Steam Direct Store | 40+ Official Stores | 25+ Official Stores | Official + Marketplace | 20+ Official & Keyshops | Keyshop & Bundle Stores | 30+ Keyshops |
@@ -30,7 +30,8 @@ The canonical source of truth for user wishlist entries, baseline pricing, and g
 
 * **Primary Endpoints**:
   - `GET https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid={steamId64}`
-  - Fallback: `GET https://store.steampowered.com/wishlist/profiles/{steamId64}/wishlistdata/?p={page}`
+  - Fallback: `GET https://store.steampowered.com/wishlist/profiles/{steamId64}/wishlistdata/?p={page}&cc={country}`
+  - Batch prices (`steamAdapter.fetchBatchPrices`): `GET https://api.steampowered.com/IStoreBrowseService/GetItems/v1/` (`country_code: "HU"`, 50 IDs/chunk)
   - Store details: `GET https://store.steampowered.com/api/appdetails?appids={appId}&cc={country}&filters=basic,price_overview,categories`
 * **Query Parameters & Filters**:
   - `cc` (Country / Currency code, e.g. `hu`, `de`, `us`)
@@ -57,7 +58,7 @@ Primary verified aggregator for 40+ official authorized digital storefronts.
 * **Primary Endpoints**:
   - `GET https://api.isthereanydeal.com/games/lookup/v1?key={API_KEY}&appid={steamAppId}`
   - `POST https://api.isthereanydeal.com/games/prices/v3?key={API_KEY}&country={ISO_ALPHA2}`
-  - `POST https://api.isthereanydeal.com/games/overview/v2?key={API_KEY}&country={ISO_ALPHA2}`
+  - `POST https://api.isthereanydeal.com/games/overview/v2?key={API_KEY}&country={ISO_ALPHA2}&vouchers=true`
   - `GET https://api.isthereanydeal.com/games/history/v2?key={API_KEY}&id={itadId}&country={ISO_ALPHA2}&since={ISO8601}`
 * **Query Parameters & Filters**:
   - `key` (ITAD API key)
@@ -206,3 +207,15 @@ All received external data flows into the following normalized SQLite database s
 3. **`source_observations`**: Corroboration records proving which adapter (or multiple adapters) observed the price.
 4. **`price_history`**: Historical timeline points powering Deal Score v2.4 and purchase timing advice.
 5. **`pricing_errors`**: Suspected glitches, sub-euro errors, and extreme anomalies quarantined from Deal Score calculation.
+6. **`game_source_overrides`** (Migration 042): Manual per-game external ID pins and source disable flags.
+
+## 4. Pricetool Local HTTP API Additions (Audit Follow-Up)
+
+* `GET /api/games` — supports accuracy/region filters: `verifiedOnly`, `hideStale`, `voucherFreeOnly`, `regionType` (`HU` \| `EU` \| `GLOBAL`), and `dlcOnly`.
+* `GET /api/games/:id/source-overrides` — returns current `itadId`, `nexardaId`, and saved overrides.
+* `GET /api/games/:id/sources/nexarda/search?q=...` — searches NEXARDA candidates (`id`, `name`, `releaseYear`, `slug`).
+* `POST /api/games/:id/source-overrides` — sets `externalId` or `isDisabled`, optionally invalidating stale offers and reloading.
+* `DELETE /api/games/:id/source-overrides/:sourceCode` — clears override and restores automatic matching.
+* `POST /api/offers/:offerId/validity` — hides or restores a single offer (`{ isValid: boolean }`) and recomputes best deal.
+* `GET /api/exchange-rates` — returns `{ base, rates, isFallback, lastFetchedAt, rateAgeHours }`.
+* `GET /api/export/offers.csv?extended=true` — appends accuracy columns (default 14-column export remains unchanged).

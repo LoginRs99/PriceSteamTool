@@ -1,6 +1,6 @@
 # Domain Data Model
 
-This document outlines the database schema, entity relationships, normalization strategies, and data lifecycle for **Pricetool** (v2.10.2).
+This document outlines the database schema, entity relationships, normalization strategies, and data lifecycle for **Pricetool** (v2.12.0+, migrations 001–042).
 
 ---
 
@@ -339,3 +339,14 @@ CREATE INDEX idx_purchases_game ON purchases(game_id);
 -- Sync run history
 CREATE INDEX idx_sync_runs_started_at ON sync_runs(started_at DESC);
 ```
+
+### 2.x Per-Game Source Overrides (`game_source_overrides`, Migration 042)
+Stores manual source ID pins (e.g. choosing the 2026 *Screamer* entry instead of the 1995 release on NEXARDA) and per-game source disable flags.
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `game_id` | TEXT | PK (composite), FK `games(id)` | Target game UUID |
+| `source_code` | TEXT | PK (composite) | Source code (`steam`, `itad`, `cheapshark`, `ggdeals`, `nexarda`, `superduperbundle`) |
+| `external_id` | TEXT | NULLABLE | Manually pinned external source ID |
+| `is_disabled` | INTEGER | NOT NULL DEFAULT 0 | 1 to skip this source during sync/refresh for this game |
+| `note` | TEXT | NULLABLE | Optional user note explaining the override |
+| `updated_at` | TEXT | NOT NULL | ISO 8601 update timestamp |
