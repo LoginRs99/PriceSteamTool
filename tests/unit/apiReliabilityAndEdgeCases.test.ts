@@ -258,11 +258,11 @@ describe('API Reliability & Edge Cases Suite', () => {
           return map;
         });
 
-        // We simulate a call where games cross the 150-item chunk boundary
-        const games = Array.from({ length: 151 }, (_, i) => ({
-          steamAppId: i === 0 ? 100 : (i === 150 ? 200 : 300 + i),
+        // We simulate a call where games cross the 200-item chunk boundary
+        const games = Array.from({ length: 201 }, (_, i) => ({
+          steamAppId: i === 0 ? 100 : (i === 200 ? 200 : 300 + i),
           title: `Game ${i}`,
-          itadId: i === 150 ? 'fail-id' : `uuid-${i}`
+          itadId: i === 200 ? 'fail-id' : `uuid-${i}`
         }));
 
         const results = await adapter.fetchBatchPrices(games);
