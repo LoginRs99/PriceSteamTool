@@ -465,7 +465,7 @@ export class SyncOrchestrator {
               this.progress.sourceProgress.itad.total = gamesToRefresh.length;
               this.broadcast();
 
-              const itadBatchResults = await itadAdapter.fetchBatchPrices(gamesToRefresh);
+              const itadBatchResults = await itadAdapter.fetchBatchPrices(gamesToRefresh, undefined, { usePricesV3: true });
               for (const [appId, offers] of itadBatchResults.entries()) {
                 const game = gamesToRefresh.find(w => w.steamAppId === appId);
                 if (!game) continue;

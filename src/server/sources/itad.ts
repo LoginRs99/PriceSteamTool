@@ -225,7 +225,8 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
    */
   public async fetchBatchPrices(
     games: { steamAppId: number; title: string; itadId?: string }[],
-    onProgress?: (processed: number, total: number, action?: string) => void
+    onProgress?: (processed: number, total: number, action?: string) => void,
+    options?: { usePricesV3?: boolean }
   ): Promise<Map<number, NormalizedSourceOffer[]>> {
     const resultMap = new Map<number, NormalizedSourceOffer[]>();
     if (!config.itadApiKey || games.length === 0) return resultMap;
@@ -298,7 +299,17 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
       totalChunks++;
       const chunk = itadIdsToFetch.slice(i, i + chunkSize);
       try {
-        const chunkResults = await this.fetchBatchOverview(chunk, itadIdToAppId);
+        let chunkResults: Map<number, NormalizedSourceOffer[]>;
+        if (options?.usePricesV3) {
+          try {
+            chunkResults = await this.fetchBatchPricesV3(chunk, itadIdToAppId, { vouchers: true });
+          } catch (v3Err: any) {
+            logWarn(`ITAD prices/v3 chunk [${i}-${i + chunk.length}] failed, falling back to overview/v2: ${v3Err?.message || 'Unknown error'}`);
+            chunkResults = await this.fetchBatchOverview(chunk, itadIdToAppId);
+          }
+        } else {
+          chunkResults = await this.fetchBatchOverview(chunk, itadIdToAppId);
+        }
         for (const [appId, offers] of chunkResults.entries()) {
           resultMap.set(appId, offers);
         }
@@ -456,7 +467,31 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
 
       for (const entry of response) {
         const steamAppId = itadIdToAppId.get(entry?.id);
-        if (!steamAppId || !Array.isArray(entry?.deals)) continue;
+        if (!steamAppId) continue;
+
+        // Record game-level historical low from ITAD prices/v3 (guarded by anomaly detector)
+        const histObj = entry?.historyLow;
+        const histAmount = histObj?.amount !== undefined ? Number(histObj.amount) : NaN;
+        if (!Number.isNaN(histAmount) && histAmount > 0) {
+          const histCurrency = histObj.currency || 'EUR';
+          const histEur = convertToEur(histAmount, histCurrency);
+          const game = gameRepo.getBySteamAppId(steamAppId);
+          if (game && histEur > 0.05) {
+            const evalRes = detectPricingError({
+              priceEur: histEur,
+              steamBasePriceEur: game.basePriceEur,
+              confirmedAtlEur: game.historicalLowEur,
+              atlIsConfirmed: game.atlIsConfirmed,
+              typicalSaleMedianEur: game.typicalSaleMedianEur,
+              isOfficialMerchant: false
+            });
+            if (!evalRes.isLikelyPricingError) {
+              gameRepo.updateHistoricalLow(game.id, histEur, new Date().toISOString(), 'ITAD');
+            }
+          }
+        }
+
+        if (!Array.isArray(entry?.deals)) continue;
 
         const offers: NormalizedSourceOffer[] = [];
         for (const deal of entry.deals) {
@@ -471,6 +506,9 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
             : [];
           const { productTypeRaw, isOfficial } = parseItadProductAndOfficial(shopName, drms);
           const platformNorm = normalizeActivationPlatform(drms.join(', '), null, shopName, 'itad');
+          const voucherCode = typeof deal.voucher === 'string'
+            ? (deal.voucher.trim() || undefined)
+            : (typeof deal.voucher?.code === 'string' ? (deal.voucher.code.trim() || undefined) : undefined);
 
           offers.push({
             merchantCode: shopCode || 'itad-store',
@@ -483,8 +521,9 @@ export class ItadSourceAdapter implements PriceSourceAdapter {
             rawPrice,
             rawCurrency: currency,
             rawOriginalPrice,
-            voucherCode: deal.voucher || undefined,
+            voucherCode,
             dealUrl: deal.url || `https://isthereanydeal.com/game/${entry.id}/info/`,
+            historicalLowEur: (!Number.isNaN(histAmount) && histAmount > 0) ? convertToEur(histAmount, histObj.currency || currency) : undefined,
             editionName: 'Standard Edition',
             editionKey: 'standard',
             identityConfidence: 'CONFIDENT',
