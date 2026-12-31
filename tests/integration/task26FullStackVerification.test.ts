@@ -19,6 +19,8 @@ import { steamAdapter } from '../../src/server/sources/steam.js';
 import { itadAdapter } from '../../src/server/sources/itad.js';
 import { cheapsharkAdapter } from '../../src/server/sources/cheapshark.js';
 import { ggdealsAdapter } from '../../src/server/sources/ggdeals.js';
+import { nexardaAdapter } from '../../src/server/sources/nexarda.js';
+import { superDuperBundleAdapter } from '../../src/server/sources/superduperbundle.js';
 import * as loggerModule from '../../src/server/utils/logger.js';
 import { generateActionSignal } from '../../src/server/domain/actionSignal.js';
 import { getSteamReviewSentiment } from '../../src/client/src/utils/steamMeta.js';
@@ -82,6 +84,8 @@ describe('Task 26: Full Stack Verification (Smoke & Acceptance)', () => {
         vi.spyOn(itadAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
         vi.spyOn(cheapsharkAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
         vi.spyOn(ggdealsAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
+        vi.spyOn(nexardaAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
+        vi.spyOn(superDuperBundleAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
 
         const syncRes = await app.inject({
           method: 'POST',

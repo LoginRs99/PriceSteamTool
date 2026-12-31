@@ -4,6 +4,8 @@ import { steamAdapter } from '../../src/server/sources/steam.js';
 import { itadAdapter } from '../../src/server/sources/itad.js';
 import { cheapsharkAdapter } from '../../src/server/sources/cheapshark.js';
 import { ggdealsAdapter } from '../../src/server/sources/ggdeals.js';
+import { nexardaAdapter } from '../../src/server/sources/nexarda.js';
+import { superDuperBundleAdapter } from '../../src/server/sources/superduperbundle.js';
 import { gameRepo, profileRepo, sourceRepo, offerRepo, merchantRepo } from '../../src/server/db/index.js';
 import { circuitBreakers } from '../../src/server/sync/circuitBreaker.js';
 import { config } from '../../src/server/config/index.js';
@@ -176,6 +178,8 @@ describe('Source-Only and Selective Sync Semantics', () => {
     const itadSpy = vi.spyOn(itadAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
     const csSpy = vi.spyOn(cheapsharkAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
     const ggSpy = vi.spyOn(ggdealsAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
+    const nexSpy = vi.spyOn(nexardaAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
+    const sdbSpy = vi.spyOn(superDuperBundleAdapter, 'fetchBatchPrices').mockResolvedValue(new Map());
 
     await orchestrator.executeSync(testProfile.id, testProfile.steamId, testProfile.name, true, 'MANUAL');
 
@@ -183,6 +187,8 @@ describe('Source-Only and Selective Sync Semantics', () => {
     expect(itadSpy).toHaveBeenCalled();
     expect(csSpy).toHaveBeenCalled();
     expect(ggSpy).toHaveBeenCalled();
+    expect(nexSpy).toHaveBeenCalled();
+    expect(sdbSpy).toHaveBeenCalled();
 
     const progress = orchestrator.getProgress();
     expect(progress.sourceProgress.steam!.total).toBeGreaterThan(0);
